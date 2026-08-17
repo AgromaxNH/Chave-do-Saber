@@ -1,0 +1,1076 @@
+[
+  {
+    "sprint": 1,
+    "name": "Ap Atualização De Módulos E Monitores Nh - Web",
+    "code": "A01WEB1",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Ar Condicionado Diagnósticos - Web",
+    "code": "A01WEB2",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Circuitos Hidrostáticos - Web",
+    "code": "A01WEB3",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Classe Virtual - Elétrica - Conceitos - Nh",
+    "code": "A01VIR1",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 1,
+    "name": "Classe Virtual - Hidráulica - Conceitos - Nh",
+    "code": "A01VIR2",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 1,
+    "name": "Classe Virtual - Metrologia E Instrumentos De Medição Nh",
+    "code": "A01VIR3",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 1,
+    "name": "Configuração De Monitores - Intellispray - Web",
+    "code": "A01WEB4",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Configuração Gnss/Dgnss - Web",
+    "code": "A01WEB5",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Cr - Arquitetura E Componentes - Web",
+    "code": "A01WEB6",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Diagnóstico No Dia A Dia - Web",
+    "code": "A01WEB7",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Elementos De Máquina - Web",
+    "code": "A01WEB8",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Elétrica Básica Nh Ag - Web",
+    "code": "A01WEB9",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Entrega Técnica - Conceitos Fundamentais Nh - Web",
+    "code": "A01WEB10",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Est - Conhecendo A Ferramenta - Web",
+    "code": "A01WEB11",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Funcionamento Do Sistema Tangencial, Axial E Híbrido Nh - Web",
+    "code": "A01WEB12",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Funcionamento E Testes De Componentes Elétricos - Web",
+    "code": "A01WEB13",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Funcionamento E Testes De Componentes Hidráulicos - Web",
+    "code": "A01WEB14",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Fundamentos Da Tecnologia De Aplicação - Web - Nh Ag",
+    "code": "A01WEB15",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Fundamentos De Climatização - Web",
+    "code": "A01WEB16",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Fundamentos Do Sistema De Plantio - Web",
+    "code": "A01WEB17",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Gerenciamento Dos Motores Diesel - Nh Ag - Web",
+    "code": "A01WEB18",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Hidráulica Básica Nh Ag - Web",
+    "code": "A01WEB19",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Intelliview - Recursos E Configurações Padrão - Web",
+    "code": "A01WEB20",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Interpretação De Diagrama Elétrico - Web",
+    "code": "A01WEB21",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Interpretação De Diagramas Hidráulicos - Web",
+    "code": "A01WEB22",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Isobus – Arquitetura E Funcionamento - Web",
+    "code": "A01WEB23",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Matemática Aplicada A Equipamentos Agrícolas - Web",
+    "code": "A01WEB24",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Mdt – Metodologia De Diagnóstico Técnico Nh Ag - Web",
+    "code": "A01WEB25",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Metrologia E Instrumentos De Medição - Web",
+    "code": "A01WEB26",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Mynewholland - O Portal New Holland Para Seus Negócios - Web",
+    "code": "A01WEB27",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Pl6000 - Arquitetura E Componentes - Web",
+    "code": "A01WEB28",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Redes Veiculares (Rede Can) - Web",
+    "code": "A01WEB29",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Segurança Na Operação E Manutenção De Máquinas Agrícolas Nh - Web",
+    "code": "A01WEB30",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sincronismo Do Motor Cursor 13 - Web",
+    "code": "A01WEB31",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sincronismo Do Motor Cursor 9 - Web",
+    "code": "A01WEB32",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sistema De Adequação De Tratores Nh - Web",
+    "code": "A01WEB33",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sistema De Colheita De Grãos Nh - Web",
+    "code": "A01WEB34",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sistema De Mapeamento E Produtividade - Nh - Web",
+    "code": "A01WEB35",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sistema Egr E Scr - Nh Ag - Web",
+    "code": "A01WEB36",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sistemas De Orientação E Direcionamento - Aftermarket - Web",
+    "code": "A01WEB37",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Sistemas Precisos De Aplicação - Web",
+    "code": "A01WEB38",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "T6 - Arquitetura E Componentes - Web",
+    "code": "A01WEB39",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "T7 - Arquitetura E Componentes - Web",
+    "code": "A01WEB40",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "T8 - Arquitetura E Componentes - Web",
+    "code": "A01WEB41",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "T9 – Arquitetura E Componentes - Web",
+    "code": "A01WEB42",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Tl - Arquitetura E Componentes - Web",
+    "code": "A01WEB43",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Tratores - Transmissões Nh On-Line",
+    "code": "A01WEB44",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Tt - Arquitetura E Componentes - Web",
+    "code": "A01WEB45",
+    "type": "Online"
+  },
+  {
+    "sprint": 1,
+    "name": "Montagem De Implemento - Carreta",
+    "code": "A01PRA1",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Montagem De Implemento - Roçadeira",
+    "code": "A01PRA2",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Desembarque De Implementos",
+    "code": "A01PRA3",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Montagem De Implemento - Grade Aradora",
+    "code": "A01PRA4",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Manutenção Preventiva De Estoque - Funcionamento Periódico De Máquinas",
+    "code": "A01PRA5",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Manutenção Preventiva De Estoque - Aplicação De Actioil Em Máquinas",
+    "code": "A01PRA6",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Inspeção De Pré Entrega - Implementos",
+    "code": "A01PRA7",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Serviços Internos - Organização De Máquinas New Holland No Estoque",
+    "code": "A01PRA8",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Serviços Internos - Organização De Implementos No Estoque",
+    "code": "A01PRA9",
+    "type": "Prático"
+  },
+  {
+    "sprint": 1,
+    "name": "Serviços Internos – Organização De Bancadas, Peças E Acessórios Na Oficina",
+    "code": "A01PRA10",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Classe Virtual - Adequação De Tratores Nh - Lastro, Indice De Patinagem, Indice De Antecipação, Bitolas E Pneus",
+    "code": "A02VIR1",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 2,
+    "name": "Classe Virtual - Excelência Na Apresentação E Atendimento Na Entrega Técnica - Nh",
+    "code": "A02VIR2",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 2,
+    "name": "Classe Virtual - S30 - Entrega Técnica",
+    "code": "A02VIR3",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 2,
+    "name": "Classe Virtual - Tt4 - Entrega Técnica",
+    "code": "A02VIR",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 2,
+    "name": "Dqr - Módulo 01 - Conceitos Básicos Dqr - Nh",
+    "code": "A02WEB1",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Dqr - Módulo 02 - Uso Do Aplicativo My Service Hub Para Execução Dos Checklists Dqr - Nh",
+    "code": "A02WEB2",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Dqr - Módulo 03 - Etim Web E As Regras De Uso Para Execução Dos Checklists Dqr - Nh",
+    "code": "A02WEB3",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Dqr - Módulo 04 - Checklists Dqr - Nh",
+    "code": "A02WEB4",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Dqr - Módulo 05 - Asist Dqr - Nh",
+    "code": "A02WEB5",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Dqr - Módulo 06 - Doa Dqr - Nh",
+    "code": "A02WEB6",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Dqr - Módulo 07 - Como Alterar O Status Da Avaria Nos Checklists Dqr Considerado Não Procedente - Nh",
+    "code": "A02WEB7",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Pdg2.0 - Técnico - 1. Percurso",
+    "code": "A02WEB8",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Pdg2.0 - Técnico - 2. Tarefas",
+    "code": "A02WEB9",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Pdg2.0 - Técnico - 3. Check-List",
+    "code": "A02WEB10",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Serve+ - Conceitos De Servitização - Módulo 1",
+    "code": "A02WEB11",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Serve+ - Conhecendo O Serve+ - Módulo 2",
+    "code": "A02WEB12",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Serve+ - Estratégia De Vendas - Módulo 3",
+    "code": "A02WEB13",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Serve+ - Transformando Clientes Serve+ Em Promotores - Módulo 4",
+    "code": "A02WEB14",
+    "type": "Online"
+  },
+  {
+    "sprint": 2,
+    "name": "Montagem De Implemento - Lâmina Frontal",
+    "code": "A02PRA1",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Internos - Embarque De Equipamentos New Holland",
+    "code": "A02PRA2",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Manutenção Preventiva De Estoque - Manutenção Corretiva Em Sistema De Combustível",
+    "code": "A02PRA3",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Entrega Técnica De Trator 7630",
+    "code": "A02PRA4",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Revisões Preventivas De Trator 7630",
+    "code": "A02PRA5",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Entrega Técnica De Trator Tt4",
+    "code": "A02PRA6",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Revisões Preventivas De Trator Tt4",
+    "code": "A02PRA7",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Serviços Em Garantia De Trator Tt",
+    "code": "A02PRA8",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Serviços Em Garantia De Trator 7630",
+    "code": "A02PRA9",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Manutenções Corretivas De Trator Tt4",
+    "code": "A02PRA10",
+    "type": "Prático"
+  },
+  {
+    "sprint": 2,
+    "name": "Serviços Em Campo - Acompanhar Manutenções Corretivas De Trator Série 30",
+    "code": "A02PRA11",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Certificações Bronze, Prata E Ouro",
+    "code": "A03WEB1",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Conhecimento De Produto E Marca Cfmoto",
+    "code": "A03WEB2",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Avaliação Bronze 1",
+    "code": "A03WEB3",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "3 Anos De Garantia Cfmoto",
+    "code": "A03WEB4",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Introdução A Boas Práticas De Oficina",
+    "code": "A03WEB5",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Avaliação Bronze 2",
+    "code": "A03WEB6",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Motores",
+    "code": "A03WEB7",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Elétrica Básica",
+    "code": "A03WEB8",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Introdução A Metrologia",
+    "code": "A03WEB9",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Avaliação Bronze 3",
+    "code": "A03WEB10",
+    "type": "Online"
+  },
+  {
+    "sprint": 3,
+    "name": "Classe Virtual - T6 - Entrega Técnica",
+    "code": "A03VIR1",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 3,
+    "name": "Classe Virtual - Tl E Tl Ps - Entrega Técnica",
+    "code": "A03VIR2",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 3,
+    "name": "Classe Virtual - Tt - Entrega Técnica",
+    "code": "A03VIR3",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Revisões Preventivas De Trator Tl5",
+    "code": "A03PRA1",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Revisões Preventivas De Trator Tt",
+    "code": "A03PRA2",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Revisões Preventivas De Trator T6",
+    "code": "A03PRA3",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Manutenções Corretivas De Trator Tt4",
+    "code": "A03PRA4",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Manutenções Corretivas De Trator Tl",
+    "code": "A03PRA5",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Manutenções Corretivas De Trator T6",
+    "code": "A03PRA6",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Serviços Em Garantia De Trator Tt4",
+    "code": "A03PRA7",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Serviços Em Garantia De Trator Tl",
+    "code": "A03PRA8",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Serviços Em Campo - Acompanhar Serviços Em Garantia De Trator T6",
+    "code": "A03PRA9",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Acompanhar Entrega Técnica (Tdr) - Trator Tt",
+    "code": "A03PRA10",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Acompanhar Entrega Técnica (Tdr) - Trator Tl",
+    "code": "A03PRA11",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Acompanhar Entrega Técnica (Tdr) - Trator T6",
+    "code": "A03PRA12",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Montagem De Quadriciclos",
+    "code": "A03PRA13",
+    "type": "Prático"
+  },
+  {
+    "sprint": 3,
+    "name": "Revisão De Quadriciclo",
+    "code": "A03PRA14",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Classe Virtual - Tl, Tl Ps E Tt - Elétrica",
+    "code": "A04VIR1",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 4,
+    "name": "Classe Virtual - Tl, Tl Ps E Tt - Válvulas Remotas (Ca), Levantador Hidráulico E Sistema De Direção",
+    "code": "A04VIR2",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 4,
+    "name": "Classe Virtual - Tt4 - Diagnóstico Mecânica, Hidráulica E Elétrica",
+    "code": "A04VIR3",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 4,
+    "name": "Thd Módulo I - O Que É Um Thd",
+    "code": "A04WEB1",
+    "type": "Online"
+  },
+  {
+    "sprint": 4,
+    "name": "Thd Módulo Ii - Classificações De Thd",
+    "code": "A04WEB2",
+    "type": "Online"
+  },
+  {
+    "sprint": 4,
+    "name": "Thd Módulo Iii - Doa",
+    "code": "A04WEB3",
+    "type": "Online"
+  },
+  {
+    "sprint": 4,
+    "name": "Thd Módulo Iv - Ferramentas Complementares",
+    "code": "A04WEB4",
+    "type": "Online"
+  },
+  {
+    "sprint": 4,
+    "name": "Thd Módulo V - Etim",
+    "code": "A04WEB5",
+    "type": "Online"
+  },
+  {
+    "sprint": 4,
+    "name": "Thd Módulo Vi - Especificidades",
+    "code": "A04WEB6",
+    "type": "Online"
+  },
+  {
+    "sprint": 4,
+    "name": "Tt - Transmissão E Eixo Traseiro",
+    "code": "A04PRE1",
+    "type": "Presencial"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt – Sistema Elétrico",
+    "code": "A04PRA1",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt – Sistema Hidráulico",
+    "code": "A04PRA2",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt – Tramissão E Eixo",
+    "code": "A04PRA3",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator Tt – Sistema Elétrico",
+    "code": "A04PRA4",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator Tt – Sistema Hidráulico",
+    "code": "A04PRA5",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator Tt – Tramissão E Eixo",
+    "code": "A04PRA6",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt4 – Sistema Elétrico",
+    "code": "A04PRA7",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt4 – Sistema Hidráulico",
+    "code": "A04PRA8",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt4 – Tramissão E Eixo",
+    "code": "A04PRA9",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt4 – Sistema Elétrico",
+    "code": "A04PRA10",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt4 – Sistema Hidráulico",
+    "code": "A04PRA11",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Manutenções Corretivas De Trator Tt4 – Tramissão E Eixo",
+    "code": "A04PRA12",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Abrir Thd / Phd Em Conjunto Com O Supervisor De Serviços",
+    "code": "A04PRA13",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Revisões Preventivas De Trator Tt – Via Serv +",
+    "code": "A04PRA14",
+    "type": "Prático"
+  },
+  {
+    "sprint": 4,
+    "name": "Realizar Revisões Preventivas De Trator Tt4 – Via Serv +",
+    "code": "A04PRA15",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Tl E Tl Ps - Transmissão E Eixo Traseiro",
+    "code": "A05PRE1",
+    "type": "Presencial"
+  },
+  {
+    "sprint": 5,
+    "name": "Classe Virtual - T6 E S30 - Elétrica",
+    "code": "A05VIR1",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 5,
+    "name": "Classe Virtual - T6 E S30 - Válvulas Remotas (Cf), Levantador Hidráulico E Sistema De Direção",
+    "code": "A05VIR2",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 5,
+    "name": "T6 E S30 - Transmissão E Eixo Traseiro",
+    "code": "A05PRE2",
+    "type": "Presencial"
+  },
+  {
+    "sprint": 5,
+    "name": "Sistema De Pilotos Raven (Elétrico E Hidráulico) - Nh",
+    "code": "A05PRE3",
+    "type": "Presencial"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator Tl – Sistema Elétrico",
+    "code": "A05PRA1",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator Tl – Sistema Hidráulico",
+    "code": "A05PRA2",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator Tl – Tramissão E Eixo",
+    "code": "A05PRA3",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Diagnóstico De Trator Tl – Sistema De Ar Condicionado",
+    "code": "A05PRA4",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator T6 – Sistema Elétrico",
+    "code": "A05PRA5",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator T6 – Sistema Hidráulico",
+    "code": "A05PRA6",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator T6 – Tramissão E Eixo",
+    "code": "A05PRA7",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Diagnóstico De Trator T6 – Sistema De Ar Condicionado",
+    "code": "A05PRA8",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator S 30 – Sistema Elétrico",
+    "code": "A05PRA9",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator S 30 – Sistema Hidráulico",
+    "code": "A05PRA10",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas De Trator S30 – Tramissão E Eixo",
+    "code": "A05PRA11",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator Tl – Sistema Elétrico",
+    "code": "A05PRA12",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator Tl – Sistema Hidráulico",
+    "code": "A05PRA13",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator Tl – Tramissão E Eixo",
+    "code": "A05PRA14",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator T6 – Sistema Elétrico",
+    "code": "A05PRA15",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator T6 – Sistema Hidráulico",
+    "code": "A05PRA16",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator T6 – Tramissão E Eixo",
+    "code": "A05PRA17",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator S 30 – Sistema Elétrico",
+    "code": "A05PRA18",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator S 30 – Sistema Hidráulico",
+    "code": "A05PRA19",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Manutenções Corretivas Em Garantia De Trator S 30 – Tramissão E Eixo",
+    "code": "A05PRA20",
+    "type": "Prático"
+  },
+  {
+    "sprint": 5,
+    "name": "Realizar Entrega Técnica Digital",
+    "code": "A05PRA21",
+    "type": "Prático"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual - Introdução Em Tecnologias De Pilotos Automáticos Nh",
+    "code": "A06VIR1",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual - Introdução Em Isobus, Mapeamento E Tecnologias De Controles De Aplicação Nh",
+    "code": "A06VIR2",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual - Analise De Perdas Nh",
+    "code": "A06VIR3",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual - Configurações Básicas De Plataforma Nh",
+    "code": "A06VIR4",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual - Monitor Intelliview 4",
+    "code": "A06VIR5",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual - Conhecimento Agronômico Para Plantio Nh",
+    "code": "A06VIR6",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual – Monitores Crx / Crx+ Raven Nh",
+    "code": "A06VIR7",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual – Vms – Sistema De Gerenciamento Do Veículo Nh",
+    "code": "A06VIR8",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Classe Virtual – Etim Smartview Nh",
+    "code": "A06VIR9",
+    "type": "Virtual"
+  },
+  {
+    "sprint": 6,
+    "name": "Sistema De Pilotos Raven (Elétrico E Hidráulico) - Nh",
+    "code": "A06VIR10",
+    "type": "Presencial"
+  },
+  {
+    "sprint": 6,
+    "name": "Realizar Montagem De Sistemas De Agricultura De Precisão (Gps / Piloto)",
+    "code": "A06PRA1",
+    "type": "Prático"
+  },
+  {
+    "sprint": 6,
+    "name": "Realizar Configuração De Sistemas Com Controle De Aplicação (Pulverização / Taxa Variável)",
+    "code": "A06PRA2",
+    "type": "Prático"
+  },
+  {
+    "sprint": 6,
+    "name": "Acompanhar Entrega Técnica De Colheitadeira",
+    "code": "A06PRA3",
+    "type": "Prático"
+  },
+  {
+    "sprint": 6,
+    "name": "Realizar Configuração De Sistemas De Plantio (Monitor / Desligamento)",
+    "code": "A06PRA4",
+    "type": "Prático"
+  }
+]

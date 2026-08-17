@@ -1,0 +1,35 @@
+DELETE FROM `evaluation_progress` WHERE (`professional_id`,`sprint`) IN (
+('seed-prof-1',3),('seed-prof-4',3),('seed-prof-5',3),('seed-prof-14',2),
+('doc-prof-wesllyn',1),('doc-prof-jonas',1),('doc-prof-francisco',1),
+('seed-prof-16',2),('seed-prof-23',2),('doc-prof-marcelo',1),
+('seed-prof-21',4),('seed-prof-19',4),('seed-prof-20',4),('seed-prof-22',4)
+);
+--> statement-breakpoint
+INSERT INTO `evaluation_progress` (`id`,`professional_id`,`sprint`,`evaluation_type`,`status`) VALUES
+('upd-joao-s3-t','seed-prof-1',3,'technical','OK'),
+('upd-joao-s3-p','seed-prof-1',3,'practical','OK'),
+('upd-roberth-s3-t','seed-prof-4',3,'technical','OK'),
+('upd-roberth-s3-b','seed-prof-4',3,'behavioral','OK'),
+('upd-roberth-s3-p','seed-prof-4',3,'practical','OK'),
+('upd-roberth-s3-o','seed-prof-4',3,'one_to_one','OK'),
+('upd-jardel-s3-t','seed-prof-5',3,'technical','OK'),
+('upd-jardel-s3-b','seed-prof-5',3,'behavioral','OK'),
+('upd-jardel-s3-p','seed-prof-5',3,'practical','OK'),
+('upd-jardel-s3-o','seed-prof-5',3,'one_to_one','OK'),
+('upd-kaua-s2-t','seed-prof-14',2,'technical','OK'),
+('upd-wesllyn-s1-t','doc-prof-wesllyn',1,'technical','OK'),
+('upd-jonas-s1-t','doc-prof-jonas',1,'technical','OK'),
+('upd-francisco-s1-t','doc-prof-francisco',1,'technical','OK'),
+('upd-francisco-s1-b','doc-prof-francisco',1,'behavioral','OK'),
+('upd-francisco-s1-p','doc-prof-francisco',1,'practical','OK'),
+('upd-eduardo-s2-t','seed-prof-16',2,'technical','OK'),
+('upd-eduardo-s2-b','seed-prof-16',2,'behavioral','OK'),
+('upd-eduardo-s2-p','seed-prof-16',2,'practical','OK'),
+('upd-eduardo-s2-o','seed-prof-16',2,'one_to_one','OK'),
+('upd-gabryel-s2-t','seed-prof-23',2,'technical','OK'),
+('upd-marcelo-s1-t','doc-prof-marcelo',1,'technical','OK'),
+('upd-marcelo-s1-b','doc-prof-marcelo',1,'behavioral','OK'),
+('upd-marcelo-s1-p','doc-prof-marcelo',1,'practical','OK'),
+('upd-danilo-s4-t','seed-prof-19',4,'technical','OK'),
+('upd-fernando-s4-t','seed-prof-20',4,'technical','OK'),
+('upd-leocarlos-s4-t','seed-prof-22',4,'technical','OK');

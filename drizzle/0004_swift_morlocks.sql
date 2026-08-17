@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `training_progress_professional_code_unique` ON `training_progress` (`professional_id`,`training_code`);

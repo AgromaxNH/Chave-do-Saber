@@ -1,0 +1,268 @@
+[
+  {
+    "professionalId": "seed-prof-1",
+    "professionalName": "João Vitor Serrão Ramos",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 17,
+      "3": 3,
+      "4": 2,
+      "5": 2,
+      "6": 0
+    },
+    "completedTotal": 71
+  },
+  {
+    "professionalId": "seed-prof-2",
+    "professionalName": "Matheus Felipe da Costa de Paiva",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 16,
+      "3": 1,
+      "4": 6,
+      "5": 0,
+      "6": 0
+    },
+    "completedTotal": 70
+  },
+  {
+    "professionalId": "seed-prof-3",
+    "professionalName": "Matheus Nascimento Monteiro",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 16,
+      "3": 3,
+      "4": 7,
+      "5": 2,
+      "6": 1
+    },
+    "completedTotal": 76
+  },
+  {
+    "professionalId": "seed-prof-4",
+    "professionalName": "Roberth Henrique Baia Farias",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 17,
+      "3": 3,
+      "4": 8,
+      "5": 2,
+      "6": 1
+    },
+    "completedTotal": 78
+  },
+  {
+    "professionalId": "seed-prof-5",
+    "professionalName": "Jardel Oliveira Lima",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 16,
+      "3": 3,
+      "4": 9,
+      "5": 4,
+      "6": 1
+    },
+    "completedTotal": 80
+  },
+  {
+    "professionalId": "seed-prof-14",
+    "professionalName": "Kauã Jander Costa Alves",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 14,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    },
+    "completedTotal": 61
+  },
+  {
+    "professionalId": "doc-prof-francisco",
+    "professionalName": "Francisco da Conceição Santos",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 45,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    },
+    "completedTotal": 45
+  },
+  {
+    "professionalId": "doc-prof-wesllyn",
+    "professionalName": "Wesllyn Paulo Marques Ribeiro",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 44,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    },
+    "completedTotal": 44
+  },
+  {
+    "professionalId": "doc-prof-jonas",
+    "professionalName": "Jonas dos Santos Monteiro",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 44,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    },
+    "completedTotal": 44
+  },
+  {
+    "professionalId": "seed-prof-15",
+    "professionalName": "Douglas Henrique dos Santos",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 44,
+      "2": 14,
+      "3": 2,
+      "4": 2,
+      "5": 2,
+      "6": 0
+    },
+    "completedTotal": 64
+  },
+  {
+    "professionalId": "seed-prof-16",
+    "professionalName": "Eduardo Pablo da Conceição Sousa",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 17,
+      "3": 3,
+      "4": 3,
+      "5": 1,
+      "6": 1
+    },
+    "completedTotal": 72
+  },
+  {
+    "professionalId": "seed-prof-17",
+    "professionalName": "Vitor Daniel Mesquita da Silveira",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 16,
+      "3": 3,
+      "4": 2,
+      "5": 2,
+      "6": 0
+    },
+    "completedTotal": 70
+  },
+  {
+    "professionalId": "seed-prof-18",
+    "professionalName": "Willelis Gama Oliveira",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 45,
+      "2": 12,
+      "3": 0,
+      "4": 1,
+      "5": 1,
+      "6": 0
+    },
+    "completedTotal": 59
+  },
+  {
+    "professionalId": "seed-prof-19",
+    "professionalName": "Danilo Souza Soares",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 17,
+      "3": 3,
+      "4": 9,
+      "5": 2,
+      "6": 1
+    },
+    "completedTotal": 79
+  },
+  {
+    "professionalId": "seed-prof-20",
+    "professionalName": "Fernando Sousa de Almeida",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 17,
+      "3": 3,
+      "4": 9,
+      "5": 3,
+      "6": 1
+    },
+    "completedTotal": 80
+  },
+  {
+    "professionalId": "seed-prof-21",
+    "professionalName": "Leonardo Pire Martinez",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 17,
+      "3": 3,
+      "4": 9,
+      "5": 3,
+      "6": 1
+    },
+    "completedTotal": 80
+  },
+  {
+    "professionalId": "seed-prof-22",
+    "professionalName": "Leocarlos Silva da Conceição",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 17,
+      "3": 3,
+      "4": 9,
+      "5": 2,
+      "6": 1
+    },
+    "completedTotal": 79
+  },
+  {
+    "professionalId": "seed-prof-23",
+    "professionalName": "Gabryel de Jesus Parente",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 47,
+      "2": 12,
+      "3": 0,
+      "4": 5,
+      "5": 0,
+      "6": 0
+    },
+    "completedTotal": 64
+  },
+  {
+    "professionalId": "doc-prof-marcelo",
+    "professionalName": "Marcelo Vaz Gomes",
+    "matchedInBase": true,
+    "completedBySprint": {
+      "1": 53,
+      "2": 3,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0
+    },
+    "completedTotal": 56
+  }
+]

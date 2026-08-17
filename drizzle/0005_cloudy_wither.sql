@@ -1,0 +1,1 @@
+ALTER TABLE `professionals` ADD `position` text DEFAULT 'Profissional técnico' NOT NULL;

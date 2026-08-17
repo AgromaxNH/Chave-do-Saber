@@ -1,0 +1,153 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1784819451943,
+      "tag": "0000_dapper_starjammers",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1784820033400,
+      "tag": "0001_add-gabryel-parente",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1784822216486,
+      "tag": "0002_add-unit-accesses",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1784823012796,
+      "tag": "0003_curvy_calypso",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1784823033787,
+      "tag": "0004_swift_morlocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1784823699446,
+      "tag": "0005_cloudy_wither",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1784824782663,
+      "tag": "0006_soft_veda",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1784825528117,
+      "tag": "0007_colossal_vertigo",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1784833200000,
+      "tag": "0008_align_spreadsheet_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1784834100000,
+      "tag": "0009_add_hr_assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1785100588579,
+      "tag": "0010_standardize_access_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1785101200000,
+      "tag": "0011_restore_corporate_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1785105600000,
+      "tag": "0012_correct_pgm_training_progress",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1785109200000,
+      "tag": "0013_validate_francisco_sprint_1",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1785111000000,
+      "tag": "0014_correct_francisco_cnhi_total",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1785112800000,
+      "tag": "0015_correct_leonardo_sprint",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1785116400000,
+      "tag": "0016_correct_stm_sprint_2",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1785120000000,
+      "tag": "0017_correct_tai_sprint_4",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1785162000000,
+      "tag": "0018_sync_update_sheet",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1785165600000,
+      "tag": "0019_sync_current_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1785171600000,
+      "tag": "0020_sync_cnhi_valid_dates",
+      "breakpoints": true
+    }
+  ]
+}
