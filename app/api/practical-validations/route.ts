@@ -1,6 +1,8 @@
 import { getD1 } from "../../../db";
+import { requireRole } from "../../../lib/auth/authorize";
 import trainingsData from "../../data/trainings.json";
 import { calculateSynchronizedProgress, validatedProgressFor } from "../../progress-rules";
+import { createNotification } from "../../lib/notifications";
 
 const trainings = trainingsData as { sprint: number; name: string; code: string; type: string }[];
 const partnerTrainings = trainings
@@ -26,7 +28,7 @@ export async function GET(request: Request) {
   const db = getD1();
   await ensureSchema(db);
   const house = new URL(request.url).searchParams.get("house");
-  const where = house && house !== "ALL" ? "WHERE p.house=? AND p.active=1" : "WHERE p.active=1";
+  const where = house && house !== "ALL" ? "WHERE p.house=? AND p.active=TRUE" : "WHERE p.active=TRUE";
   const statement = db.prepare(`SELECT v.*, p.name professional_name, p.house, p.unit
     FROM practical_validations v JOIN professionals p ON p.id=v.professional_id
     ${where} ORDER BY v.validated_at DESC`);
@@ -35,6 +37,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(["Supervisor"]);
+  if (!auth.ok) return auth.response;
   const db = getD1();
   await ensureSchema(db);
   const payload = await request.json() as {
@@ -42,10 +46,13 @@ export async function POST(request: Request) {
     osNumber?: string; justification?: string; validatedBy?: string;
   };
   const professional = payload.professionalId
-    ? await db.prepare("SELECT id, name, house, sprint FROM professionals WHERE id=? AND active=1").bind(payload.professionalId).first<{ id: string; name: string; house: string; sprint: number }>()
+    ? await db.prepare("SELECT id, name, house, sprint, progress FROM professionals WHERE id=? AND active=TRUE").bind(payload.professionalId).first<{ id: string; name: string; house: string; sprint: number; progress: number }>()
     : null;
   const training = validatableTrainings.find((item) => item.code === payload.trainingCode);
   if (!professional || !training) return Response.json({ error: "Profissional ou treinamento de validação inválido." }, { status: 400 });
+  if (!auth.session.house || professional.house !== auth.session.house) {
+    return Response.json({ error: "Este profissional pertence a outra unidade." }, { status: 403 });
+  }
   if (training.type === "Parceiro" && professional.sprint !== 3) {
     return Response.json({ error: "Treinamentos parceiros estão disponíveis somente no Sprint 3." }, { status: 403 });
   }
@@ -64,6 +71,9 @@ export async function POST(request: Request) {
   if (!payload.evidenceType) return Response.json({ error: "Selecione o tipo de comprovação." }, { status: 400 });
 
   const now = new Date().toISOString();
+  const existing = await db.prepare("SELECT id FROM practical_validations WHERE professional_id=? AND training_code=?")
+    .bind(professional.id, training.code).first<{ id: string }>();
+  const validatedBy = payload.validatedBy || `Supervisor ${professional.house}`;
   await db.batch([
     db.prepare(`INSERT INTO practical_validations
       (id, professional_id, training_code, sprint, evidence_type, os_number, justification, status, validated_by, validated_at, updated_at)
@@ -74,7 +84,7 @@ export async function POST(request: Request) {
       .bind(crypto.randomUUID(), professional.id, training.code, training.sprint, payload.evidenceType,
         payload.evidenceType === "OS" ? payload.osNumber?.trim() : null,
         payload.evidenceType === "NAO_SE_APLICA" ? payload.justification?.trim() : null,
-        payload.validatedBy || "Supervisor da unidade", now, now),
+        validatedBy, now, now),
     db.prepare(`INSERT INTO training_progress
       (id, professional_id, training_code, sprint, status, completed_at, source, updated_at)
       VALUES (?, ?, ?, ?, 'APROVADO', ?, ?, ?)
@@ -93,11 +103,21 @@ export async function POST(request: Request) {
   const progress = validatedProgressFor(
     professional.name,
     calculateSynchronizedProgress(completed.results, evaluationsBySprint, currentSprint),
+    professional.progress,
   );
   const evaluationsComplete = (evaluationsBySprint.get(currentSprint) || 0) >= 4;
   const status = evaluationsComplete ? "Apto para avançar" : "Aguardando documentação";
   await db.prepare("UPDATE professionals SET sprint=?, progress=?, status=?, updated_at=? WHERE id=?")
     .bind(currentSprint, progress, status, now, professional.id).run();
+
+  await createNotification({
+    audience: "rh",
+    title: existing ? "Validação prática alterada" : "Nova validação prática",
+    message: `${validatedBy} ${existing ? "alterou" : "validou"} ${training.name} para ${professional.name} no Sprint ${training.sprint}.`,
+    targetModule: "Profissionais",
+    professionalId: professional.id,
+    actor: validatedBy,
+  });
 
   return Response.json({ ok: true, message: training.type === "Parceiro" ? "Treinamento parceiro validado com sucesso." : "Treinamento prático validado com sucesso." });
 }

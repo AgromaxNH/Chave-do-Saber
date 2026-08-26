@@ -1,4 +1,6 @@
 import { getD1 } from "../../../db";
+import { requireAuth, requireRole } from "../../../lib/auth/authorize";
+import { createNotification } from "../../lib/notifications";
 
 const fields = ["tna_score", "technical_score", "behavioral_score", "practical_score"] as const;
 type ScoreField = typeof fields[number];
@@ -30,9 +32,14 @@ async function ensureSchema(db: D1Database) {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireAuth();
+  if (!auth.ok) return auth.response;
   const db = getD1();
   await ensureSchema(db);
-  const house = new URL(request.url).searchParams.get("house")?.toUpperCase() || "ALL";
+  const requestedHouse = new URL(request.url).searchParams.get("house")?.toUpperCase() || "ALL";
+  const house = ["Supervisor", "Visualizador"].includes(auth.session.role)
+    ? auth.session.house || ""
+    : requestedHouse;
   if (!["ALL", "ANA", "PGM", "STM", "TAI"].includes(house)) {
     return Response.json({ error: "Casa inválida." }, { status: 400 });
   }
@@ -50,9 +57,9 @@ export async function GET(request: Request) {
     FROM professionals p CROSS JOIN sprints s
     LEFT JOIN assessment_sprint_records a ON a.professional_id=p.id AND a.sprint=s.sprint
     LEFT JOIN tna ON tna.professional_id=p.id
-    ${where} AND p.active=1 ORDER BY p.house, p.name, s.sprint`.replace("WHERE p.house=? AND", "WHERE p.house=? AND");
+    ${where} AND p.active=TRUE ORDER BY p.house, p.name, s.sprint`.replace("WHERE p.house=? AND", "WHERE p.house=? AND");
   const records = house === "ALL"
-    ? await db.prepare(query.replace(" AND p.active=1", " WHERE p.active=1")).all()
+    ? await db.prepare(query.replace(" AND p.active=TRUE", " WHERE p.active=TRUE")).all()
     : await db.prepare(query).bind(house).all();
   const historyQuery = `SELECT h.* FROM assessment_sprint_history h
     JOIN professionals p ON p.id=h.professional_id
@@ -65,6 +72,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(["Assistente de RH"]);
+  if (!auth.ok) return auth.response;
   const db = getD1();
   await ensureSchema(db);
   const payload = await request.json() as {
@@ -74,17 +83,14 @@ export async function POST(request: Request) {
     changedBy?: string;
     actorRole?: string;
   };
-  if (payload.actorRole !== "rh") {
-    return Response.json({ error: "Somente a Assistente de RH pode preencher ou editar avaliações." }, { status: 403 });
-  }
   if (!payload.professionalId || !payload.scores || !payload.sprint || payload.sprint < 1 || payload.sprint > 6) {
     return Response.json({ error: "Profissional, Sprint e notas são obrigatórios." }, { status: 400 });
   }
   if (payload.sprint !== 1 && "tna_score" in payload.scores) {
     return Response.json({ error: "A TNA é registrada uma única vez para todo o programa." }, { status: 400 });
   }
-  const professional = await db.prepare("SELECT id FROM professionals WHERE id=? AND active=1")
-    .bind(payload.professionalId).first();
+  const professional = await db.prepare("SELECT id, name FROM professionals WHERE id=? AND active=TRUE")
+    .bind(payload.professionalId).first<{ id: string; name: string }>();
   if (!professional) return Response.json({ error: "Profissional ativo não encontrado." }, { status: 404 });
   const current = await db.prepare("SELECT * FROM assessment_sprint_records WHERE professional_id=? AND sprint=?")
     .bind(payload.professionalId, payload.sprint).first<Record<string, number | null>>();
@@ -125,5 +131,6 @@ export async function POST(request: Request) {
         change.previous === null ? null : String(change.previous),
         change.value === null ? null : String(change.value), changedBy, now).run();
   }
+  if (changes.length) await createNotification({ audience: "admin", title: "Notas de avaliação alteradas", message: `${professional.name} recebeu ${changes.length} atualização(ões) de nota no Sprint ${payload.sprint}.`, targetModule: "Profissionais", professionalId: payload.professionalId, actor: changedBy });
   return Response.json({ ok: true, changes: changes.length, updatedAt: now });
 }

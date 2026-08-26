@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (!validRoles.has(role)) return Response.json({ error: "Perfil inválido." }, { status: 400 });
   const conditions = role === "house"
     ? "(n.audience='house' AND n.house=?)"
-    : role === "admin" ? "n.audience IN ('admin','supervisor')" : "n.audience=?";
+    : role === "admin" ? "1=1" : "n.audience=?";
   const query = `SELECT n.*, CASE WHEN r.notification_id IS NULL THEN 0 ELSE 1 END is_read
     FROM portal_notifications n LEFT JOIN portal_notification_reads r
     ON r.notification_id=n.id AND r.viewer_key=? WHERE ${conditions}
@@ -33,10 +33,10 @@ export async function PATCH(request: Request) {
   if (payload.all) {
     const ids = await db.prepare("SELECT id FROM portal_notifications ORDER BY created_at DESC LIMIT 100").all<{ id: string }>();
     if (ids.results.length) await db.batch(ids.results.map((item) => db.prepare(
-      "INSERT OR IGNORE INTO portal_notification_reads (notification_id, viewer_key, read_at) VALUES (?, ?, ?)"
+      "INSERT INTO portal_notification_reads (notification_id, viewer_key, read_at) VALUES (?, ?, ?) ON CONFLICT(notification_id, viewer_key) DO NOTHING"
     ).bind(item.id, payload.viewerKey!, now)));
   } else if (payload.notificationId) {
-    await db.prepare("INSERT OR IGNORE INTO portal_notification_reads (notification_id, viewer_key, read_at) VALUES (?, ?, ?)")
+    await db.prepare("INSERT INTO portal_notification_reads (notification_id, viewer_key, read_at) VALUES (?, ?, ?) ON CONFLICT(notification_id, viewer_key) DO NOTHING")
       .bind(payload.notificationId, payload.viewerKey, now).run();
   }
   return Response.json({ ok: true });

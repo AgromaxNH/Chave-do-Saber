@@ -1,8 +1,10 @@
 import { getD1 } from "../../../db";
+import { requireAuth } from "../../../lib/auth/authorize";
 import { calculateSynchronizedProgress, validatedProgressFor } from "../../progress-rules";
-import { applyValidatedCnhiAdjustments } from "../../cnhi-adjustments";
 
 export async function GET(request: Request) {
+  const auth = await requireAuth();
+  if (!auth.ok) return auth.response;
   const url = new URL(request.url);
   const id = url.searchParams.get("id");
   const house = url.searchParams.get("house");
@@ -12,21 +14,16 @@ export async function GET(request: Request) {
   const professional = await db.prepare(`SELECT id, name, position, house, unit, sprint, progress, status, active, created_at, updated_at
     FROM professionals WHERE id=?`).bind(id).first<{
       id: string; name: string; position: string; house: string; unit: string;
-      sprint: number; progress: number; status: string; active: number;
+      sprint: number; progress: number; status: string; active: boolean;
       created_at: string; updated_at: string;
-    }>();
+  }>();
   if (!professional) return Response.json({ error: "Profissional não encontrado." }, { status: 404 });
+  if (["Supervisor", "Visualizador"].includes(auth.session.role) && professional.house !== auth.session.house) {
+    return Response.json({ error: "Este profissional pertence a outra unidade." }, { status: 403 });
+  }
   if (house && house !== "ALL" && professional.house !== house) {
     return Response.json({ error: "Este profissional pertence a outra unidade." }, { status: 403 });
   }
-
-  if (professional.name === "Gabryel de Jesus Parente") {
-    await db.prepare(`DELETE FROM training_progress
-      WHERE professional_id=? AND training_code IN ('A02VIR3', 'A02VIR')`)
-      .bind(professional.id).run();
-  }
-
-  await applyValidatedCnhiAdjustments(db, professional);
 
   const progress = await db.prepare(`SELECT training_code, sprint, status, completed_at, source, updated_at
     FROM training_progress WHERE professional_id=? ORDER BY sprint, completed_at DESC, training_code`)
@@ -37,10 +34,19 @@ export async function GET(request: Request) {
     content_type TEXT NOT NULL, size_bytes INTEGER NOT NULL, uploaded_by TEXT NOT NULL,
     uploaded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(professional_id, sprint, evaluation_type))`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS evaluation_replacement_requests (
+    professional_id TEXT NOT NULL, sprint INTEGER NOT NULL, evaluation_type TEXT NOT NULL,
+    status TEXT NOT NULL, requested_by TEXT NOT NULL, requested_at TEXT NOT NULL,
+    approved_by TEXT, approved_at TEXT, completed_at TEXT,
+    PRIMARY KEY(professional_id, sprint, evaluation_type))`).run();
   const evaluations = await db.prepare(`SELECT e.sprint, e.evaluation_type, e.status, e.updated_at,
-    f.filename, f.size_bytes, f.uploaded_by, f.uploaded_at
+    f.filename, f.size_bytes, f.uploaded_by, f.uploaded_at,
+    r.status replacement_status, r.requested_by replacement_requested_by, r.requested_at replacement_requested_at,
+    r.approved_by replacement_approved_by, r.approved_at replacement_approved_at
     FROM evaluation_progress e LEFT JOIN evaluation_files f
       ON f.professional_id=e.professional_id AND f.sprint=e.sprint AND f.evaluation_type=e.evaluation_type
+    LEFT JOIN evaluation_replacement_requests r
+      ON r.professional_id=e.professional_id AND r.sprint=e.sprint AND r.evaluation_type=e.evaluation_type
     WHERE e.professional_id=? ORDER BY e.sprint, e.evaluation_type`)
     .bind(id).all();
   const evaluationCounts = new Map<number, number>();
@@ -55,6 +61,7 @@ export async function GET(request: Request) {
       evaluationCounts,
       resolvedSprint,
     ),
+    professional.progress,
   );
   const practicalValidations = await db.prepare(`SELECT training_code, sprint, evidence_type, os_number, justification, status, validated_by, validated_at
     FROM practical_validations WHERE professional_id=? ORDER BY sprint, training_code`).bind(id).all();
@@ -66,7 +73,26 @@ export async function GET(request: Request) {
       advanced_at: string; snapshot_json: string;
     }>();
   const sprintHistory = sprintHistoryRows.results.map((item) => {
-    try { return { ...item, snapshot: JSON.parse(item.snapshot_json) }; }
+    try {
+      const raw = JSON.parse(item.snapshot_json) as Record<string, unknown>;
+      const trainings = Array.isArray(raw.trainings) ? raw.trainings : [];
+      const evaluations = Array.isArray(raw.evaluations) ? raw.evaluations : [];
+      const practicalValidations = Array.isArray(raw.practicalValidations) ? raw.practicalValidations : [];
+      const rawTotals = raw.totals && typeof raw.totals === "object" ? raw.totals as Record<string, unknown> : {};
+      return { ...item, snapshot: {
+        ...raw,
+        sprint: typeof raw.sprint === "number" ? raw.sprint : item.previous_sprint,
+        capturedAt: typeof raw.capturedAt === "string" ? raw.capturedAt : item.advanced_at,
+        trainings,
+        evaluations,
+        practicalValidations,
+        totals: {
+          trainingsCompleted: typeof rawTotals.trainingsCompleted === "number" ? rawTotals.trainingsCompleted : trainings.length,
+          evaluationsCompleted: typeof rawTotals.evaluationsCompleted === "number" ? rawTotals.evaluationsCompleted : evaluations.filter((entry) => entry && typeof entry === "object" && (entry as Record<string, unknown>).status === "OK").length,
+          practicalValidations: typeof rawTotals.practicalValidations === "number" ? rawTotals.practicalValidations : practicalValidations.length,
+        },
+      } };
+    }
     catch { return { ...item, snapshot: null }; }
   }).filter((item) => item.snapshot);
   return Response.json({

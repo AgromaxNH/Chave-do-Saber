@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { getD1 } from "../../../db";
-import type { D1Database } from "@cloudflare/workers-types";
+import { requireRole } from "../../../lib/auth/authorize";
+import { createNotification } from "../../lib/notifications";
 import { calculateSynchronizedProgress, validatedProgressFor } from "../../progress-rules";
 import cnhiCatalogData from "../../data/cnhi-catalog.json";
 
@@ -23,6 +24,11 @@ const trainings = cnhiCatalogData as { sprint: number; name: string; code: strin
 function normalize(value: unknown) {
   return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/\([^)]*\)/g, " ").replace(/[^A-Za-z0-9]+/g, " ").trim().toUpperCase();
+}
+
+function identityKey(value: unknown) {
+  const ignoredParticles = new Set(["DA", "DAS", "DE", "DO", "DOS", "E"]);
+  return normalize(value).split(" ").filter((part) => part && !ignoredParticles.has(part)).join(" ");
 }
 
 function statusFrom(value: unknown) {
@@ -63,25 +69,33 @@ async function ensureSchema(db: D1Database) {
 }
 
 export async function GET() {
+  const auth = await requireRole(["Administrador Geral", "Assistente de RH"]);
+  if (!auth.ok) return auth.response;
   const db = getD1();
   await ensureSchema(db);
   const history = await db.prepare("SELECT * FROM academy_imports ORDER BY created_at DESC LIMIT 20").all();
   return Response.json({
     history: history.results.map((item) => {
-      let summary: Record<string, number> = {};
+      let summary: Record<string, unknown> = {};
       try { summary = JSON.parse(String(item.summary_json || "{}")); } catch { summary = {}; }
       return {
         ...item,
-        inserted_rows: summary.inserted || 0,
-        updated_rows: summary.updated || 0,
-        unchanged_rows: summary.unchanged || 0,
-        error_rows: summary.errors || Number(item.unmatched_rows || 0),
+        inserted_rows: Number(summary.inserted || 0),
+        updated_rows: Number(summary.updated || 0),
+        unchanged_rows: Number(summary.unchanged || 0),
+        error_rows: Number(summary.errors || item.unmatched_rows || 0),
+        details: Array.isArray(summary.details) ? summary.details : [],
+        document_details: Array.isArray(summary.documentDetails) ? summary.documentDetails : [],
+        sprint_changes: Array.isArray(summary.sprintChanges) ? summary.sprintChanges : [],
+        unmatched_names: Array.isArray(summary.unmatchedNames) ? summary.unmatchedNames : [],
       };
     }),
   });
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(["Assistente de RH"]);
+  if (!auth.ok) return auth.response;
   const db = getD1();
   await ensureSchema(db);
   const contentType = request.headers.get("content-type") || "";
@@ -105,8 +119,13 @@ export async function POST(request: Request) {
     }
     if (!matrix) return Response.json({ error: "Não encontrei a aba de acompanhamento da CNHi Academy. Use a exportação com a coluna NOME e os treinamentos." }, { status: 422 });
 
-    const professionalResult = await db.prepare("SELECT id, name, active FROM professionals").all<{ id: string; name: string; active: number }>();
+    const professionalResult = await db.prepare("SELECT id, name, active FROM professionals").all<{ id: string; name: string; active: boolean }>();
     const professionalMap = new Map(professionalResult.results.map((p) => [normalize(p.name), p]));
+    const identityCandidates = new Map<string, typeof professionalResult.results>();
+    for (const professional of professionalResult.results) {
+      const key = identityKey(professional.name);
+      identityCandidates.set(key, [...(identityCandidates.get(key) || []), professional]);
+    }
     const progressResult = await db.prepare("SELECT professional_id, training_code, status, completed_at FROM training_progress").all<{ professional_id: string; training_code: string; status: string; completed_at: string | null }>();
     const existing = new Map(progressResult.results.map((p) => [`${p.professional_id}|${p.training_code}`, p]));
     const headers = matrix[headerIndex];
@@ -124,7 +143,9 @@ export async function POST(request: Request) {
       const rawName = String(sourceRow[nameColumn] ?? "").trim();
       if (!rawName) continue;
       peopleFound++;
-      const professional = professionalMap.get(normalize(rawName));
+      const exactProfessional = professionalMap.get(normalize(rawName));
+      const compatibleProfessionals = identityCandidates.get(identityKey(rawName)) || [];
+      const professional = exactProfessional || (compatibleProfessionals.length === 1 ? compatibleProfessionals[0] : undefined);
       if (!professional) { unmatched.add(rawName); continue; }
       for (const column of trainingColumns) {
         const parsed = statusFrom(sourceRow[column.index]);
@@ -165,6 +186,8 @@ export async function POST(request: Request) {
   const insertedRows = rows.filter((row) => row.changeType === "inserted").length;
   const updatedRows = rows.filter((row) => row.changeType === "updated").length;
   const unchangedRows = rows.filter((row) => row.changeType === "unchanged").length;
+  const documentDetails: Array<Record<string, unknown>> = [];
+  const sprintChanges: Array<Record<string, unknown>> = [];
   for (let index = 0; index < affected.length; index += 80) {
     const batch = affected.slice(index, index + 80).map((professionalId) =>
       db.prepare("DELETE FROM training_progress WHERE professional_id=? AND UPPER(TRIM(source))='CNHI ACADEMY'")
@@ -186,8 +209,8 @@ export async function POST(request: Request) {
   await db.prepare("DELETE FROM training_progress WHERE professional_id='seed-prof-14' AND training_code='A02VIR3'").run();
 
   for (const professionalId of affected) {
-    const professional = await db.prepare("SELECT name, sprint FROM professionals WHERE id=?")
-      .bind(professionalId).first<{ name: string; sprint: number }>();
+    const professional = await db.prepare("SELECT name, sprint, progress FROM professionals WHERE id=?")
+      .bind(professionalId).first<{ name: string; sprint: number; progress: number }>();
     if (!professional) continue;
     const completed = await db.prepare("SELECT training_code, sprint, source, completed_at FROM training_progress WHERE professional_id=? AND status='APROVADO'").bind(professionalId).all<{ training_code: string; sprint: number; source: string; completed_at: string | null }>();
     const evaluationResult = await db.prepare("SELECT sprint, COUNT(*) total FROM evaluation_progress WHERE professional_id=? AND status='OK' GROUP BY sprint")
@@ -198,18 +221,39 @@ export async function POST(request: Request) {
     const progress = validatedProgressFor(
       professional.name,
       calculateSynchronizedProgress(completed.results, evaluationsBySprint, sprint),
+      professional.progress,
     );
     const currentEvaluationsComplete = (evaluationsBySprint.get(sprint) || 0) >= 4;
     const status = currentEvaluationsComplete ? "Apto para avançar" : "Aguardando documentação";
     const importedPosition = rows.find((row) => row.professionalId === professionalId)?.position;
     await db.prepare("UPDATE professionals SET sprint=?, progress=?, status=?, position=COALESCE(NULLIF(?, ''), position), updated_at=? WHERE id=?")
       .bind(sprint, progress, status, importedPosition || "", now, professionalId).run();
+    if (sprint !== professional.sprint) sprintChanges.push({ professionalName: professional.name, previousSprint: professional.sprint, newSprint: sprint });
   }
   await db.prepare(`INSERT INTO academy_imports
     (id, filename, imported_by, total_rows, matched_rows, changed_rows, unmatched_rows, status, summary_json, created_at, applied_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'applied', ?, ?, ?)`)
     .bind(importId, payload.filename, payload.importedBy || "Administrador Geral", rows.length,
       affected.length, insertedRows + updatedRows, payload.unmatched?.length || 0,
-      JSON.stringify({ approved: rows.filter((r) => r.status === "APROVADO").length, inserted: insertedRows, updated: updatedRows, unchanged: unchangedRows, errors: payload.unmatched?.length || 0 }), now, now).run();
+      JSON.stringify({
+        approved: rows.filter((r) => r.status === "APROVADO").length,
+        inserted: insertedRows, updated: updatedRows, unchanged: unchangedRows,
+        errors: payload.unmatched?.length || 0,
+        details: rows.filter((row) => row.changeType === "inserted" || row.changeType === "updated").map((row) => ({
+          changeType: row.changeType,
+          professionalName: row.professionalName,
+          trainingCode: row.trainingCode,
+          trainingName: row.trainingName,
+          sprint: row.sprint,
+          previousStatus: row.previousStatus || null,
+          previousCompletedAt: row.previousCompletedAt || null,
+          newStatus: row.status,
+          newCompletedAt: row.completedAt,
+        })),
+        documentDetails,
+        sprintChanges,
+        unmatchedNames: payload.unmatched || [],
+      }), now, now).run();
+  await createNotification({ audience: "admin", title: "Base CNHi atualizada", message: `${payload.filename}: ${insertedRows} inserido(s), ${updatedRows} alterado(s), ${unchangedRows} mantido(s) e ${payload.unmatched?.length || 0} erro(s).`, targetModule: "Histórico de importações", actor: payload.importedBy || auth.session.email });
   return Response.json({ ok: true, importId, affectedProfessionals: affected.length, records: rows.length, summary: { inserted: insertedRows, updated: updatedRows, unchanged: unchangedRows, errors: payload.unmatched?.length || 0 } });
 }

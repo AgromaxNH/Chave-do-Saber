@@ -40,3 +40,8 @@ next-env.d.ts
 /.sites-runtime/
 /outputs/
 /work/
+
+# Node/Postgres local storage
+storage/
+.env.local
+drizzle-postgres/

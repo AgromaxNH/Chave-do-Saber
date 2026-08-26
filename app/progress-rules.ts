@@ -9,7 +9,7 @@ type CompletedTraining = {
 // MyNewHolland não entra enquanto não existir coluna/data correspondente na base.
 // Os módulos DQR 01 a 07 pertencem ao Sprint 2, conforme a estrutura
 // oficial validada do programa (18 treinamentos CNHi no total).
-export const CNHI_TOTALS_BY_SPRINT = [0, 53, 18, 3, 10, 5, 10] as const;
+export const CNHI_TOTALS_BY_SPRINT = [0, 53, 18, 3, 9, 6, 10] as const;
 export const PRACTICAL_TOTALS_BY_SPRINT = [0, 10, 11, 14, 15, 21, 4] as const;
 export const EVALUATIONS_PER_SPRINT = 4;
 export const TT_PA_TOTAL_SPRINT_3 = 10;
@@ -20,14 +20,19 @@ export const TT_PA_TOTAL_SPRINT_3 = 10;
 // 100% ao concluir a trilha.
 export const SPRINT_WEIGHTS = [0, 34, 16, 15, 14, 14, 8] as const;
 
-export function validatedProgressFor(_name: string, calculatedProgress: number) {
+export function validatedProgressFor(
+  _name: string,
+  calculatedProgress: number,
+  storedProgress = 0,
+) {
   // A regra ponderada oficial prevalece sobre percentuais históricos que
-  // haviam sido conferidos manualmente antes da definição dos novos pesos.
-  return calculatedProgress;
+  // haviam sido conferidos manualmente antes da definição dos novos pesos,
+  // sem fazer regredir um percentual já concluído ou validado.
+  return Math.max(storedProgress, calculatedProgress);
 }
 
-export const TOTAL_CNHI_TRAININGS = CNHI_TOTALS_BY_SPRINT.slice(1).reduce((sum, total) => sum + total, 0);
-export const TOTAL_PRACTICAL_TRAININGS = PRACTICAL_TOTALS_BY_SPRINT.slice(1).reduce((sum, total) => sum + total, 0);
+export const TOTAL_CNHI_TRAININGS = CNHI_TOTALS_BY_SPRINT.slice(1).reduce<number>((sum, total) => sum + total, 0);
+export const TOTAL_PRACTICAL_TRAININGS = PRACTICAL_TOTALS_BY_SPRINT.slice(1).reduce<number>((sum, total) => sum + total, 0);
 export const TOTAL_TRAININGS = TOTAL_CNHI_TRAININGS + TOTAL_PRACTICAL_TRAININGS + TT_PA_TOTAL_SPRINT_3;
 export const TOTAL_EVALUATIONS = EVALUATIONS_PER_SPRINT * 6;
 

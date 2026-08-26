@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: chave_saber
+      POSTGRES_USER: chave_saber
+      POSTGRES_PASSWORD: chave_saber
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chave_saber -d chave_saber"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://chave_saber:chave_saber@postgres:5432/chave_saber
+      STORAGE_DIR: /app/storage
+    volumes:
+      - app_storage:/app/storage
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  app_storage:

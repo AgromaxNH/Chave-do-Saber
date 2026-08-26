@@ -1,4 +1,5 @@
 import { getD1 } from "../../../db";
+import { requireRole } from "../../../lib/auth/authorize";
 import { calculateSynchronizedProgress, validatedProgressFor } from "../../progress-rules";
 import { createNotification } from "../../lib/notifications";
 
@@ -13,14 +14,16 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(["Assistente de RH"]);
+  if (!auth.ok) return auth.response;
   const db = getD1();
   const payload = await request.json() as { professionalId?: string; advancedBy?: string };
   if (!payload.professionalId) {
     return Response.json({ error: "Profissional obrigatório." }, { status: 400 });
   }
   const professional = await db.prepare(
-    "SELECT id, name, sprint, house FROM professionals WHERE id=? AND active=1"
-  ).bind(payload.professionalId).first<{ id: string; name: string; sprint: number; house: string }>();
+    "SELECT id, name, sprint, progress, house FROM professionals WHERE id=? AND active=TRUE"
+  ).bind(payload.professionalId).first<{ id: string; name: string; sprint: number; progress: number; house: string }>();
   if (!professional) return Response.json({ error: "Profissional ativo não encontrado." }, { status: 404 });
   const evaluation = await db.prepare(
     "SELECT COUNT(*) total FROM evaluation_progress WHERE professional_id=? AND sprint=? AND status='OK'"
@@ -50,6 +53,7 @@ export async function POST(request: Request) {
   const progress = validatedProgressFor(
     professional.name,
     calculateSynchronizedProgress(completed.results, evaluationMap, newSprint),
+    professional.progress,
   );
   const now = new Date().toISOString();
   const advancedBy = payload.advancedBy?.trim() || "Assistente de RH";

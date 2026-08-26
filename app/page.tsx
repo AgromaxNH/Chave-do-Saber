@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import trainingsData from "./data/trainings.json";
 import cnhiCatalogData from "./data/cnhi-catalog.json";
+
+const PORTAL_VERSION = "1.0.1";
 import {
   CNHI_TOTALS_BY_SPRINT,
   completedTotalsForSprint,
@@ -63,6 +65,15 @@ const sprintMeta = [
   { id: 6, label: "Alta tecnologia" },
 ];
 
+const behavioralTrainings: Training[] = [
+  { sprint: 1, code: "COMP-S1", name: "Proatividade e vontade de aprender", type: "Comportamental" },
+  { sprint: 2, code: "COMP-S2", name: "Gestão de tempo e organização pessoal", type: "Comportamental" },
+  { sprint: 3, code: "COMP-S3", name: "Comunicação e relacionamento interpessoal", type: "Comportamental" },
+  { sprint: 4, code: "COMP-S4", name: "Atitude de segurança e cultura de prevenção", type: "Comportamental" },
+  { sprint: 5, code: "COMP-S5", name: "Cuidado com o cliente", type: "Comportamental" },
+  { sprint: 6, code: "COMP-S6", name: "Responsabilidade no ambiente de trabalho", type: "Comportamental" },
+];
+
 const validHouseCodes = new Set(["ANA", "PGM", "STM", "TAI"]);
 
 const importedPeople = [
@@ -99,14 +110,8 @@ function LogoMark({ compact = false }: { compact?: boolean }) {
   );
 }
 
-type AccessRole = "admin" | "supervisor" | "rh" | "ANA" | "PGM" | "STM" | "TAI";
-
-const unitAccess: Record<string, { email: string; password: string; unit: string }> = {
-  ANA: { email: "ana@agromaxnh.com.br", password: "__REDACTED__", unit: "Ananindeua" },
-  PGM: { email: "pgm@agromaxnh.com.br", password: "__REDACTED__", unit: "Paragominas" },
-  STM: { email: "stm@agromaxnh.com.br", password: "__REDACTED__", unit: "Santarém" },
-  TAI: { email: "tai@agromaxnh.com.br", password: "__REDACTED__", unit: "Tailândia" },
-};
+type HouseAccess = "ANA" | "PGM" | "STM" | "TAI";
+type AccessRole = "admin" | "supervisor" | "rh" | HouseAccess | `viewer-${HouseAccess}`;
 
 function Login({ onLogin }: { onLogin: (role: AccessRole) => void }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -116,41 +121,59 @@ function Login({ onLogin }: { onLogin: (role: AccessRole) => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+
     setError("");
-    const normalizedEmail = email.trim().toLowerCase();
+
     try {
-      const response = await fetch("/api/users");
-      if (response.ok) {
-        const data = await response.json() as { users?: PortalUser[] };
-        const registered = data.users?.find((user) => user.email.toLowerCase() === normalizedEmail);
-        if (registered && !registered.active) {
-          setError("Este acesso está bloqueado. Procure o Administrador Geral.");
-          return;
-        }
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "E-mail ou senha incorretos.");
+        return;
       }
+
+      const user = data.user;
+
+      if (user.role === "Administrador Geral") {
+        onLogin("admin");
+        return;
+      }
+
+      if (user.role === "Supervisor") {
+        if (user.house) {
+          onLogin(user.house as AccessRole);
+        } else {
+          onLogin("supervisor");
+        }
+
+        return;
+      }
+
+      if (user.role === "Assistente de RH") {
+        onLogin("rh");
+        return;
+      }
+
+      if (user.role === "Visualizador" && user.house) {
+        onLogin(`viewer-${user.house}` as AccessRole);
+        return;
+      }
+
+      setError("Perfil sem permissão de acesso.");
     } catch {
-      // A indisponibilidade momentânea da consulta não altera a validação das credenciais.
+      setError("Não foi possível conectar ao servidor.");
     }
-    if (normalizedEmail === "admin@agromaxnh.com.br" && password === "__REDACTED__") {
-      onLogin("admin");
-      return;
-    }
-    if (normalizedEmail === "supervisor@agromaxnh.com.br" && password === "__REDACTED__") {
-      onLogin("supervisor");
-      return;
-    }
-    if (normalizedEmail === "treinamentos@agromaxnh.com.br" && password === "__REDACTED__") {
-      onLogin("rh");
-      return;
-    }
-    const houseAccess = Object.entries(unitAccess).find(([, access]) =>
-      access.email === normalizedEmail && access.password === password
-    );
-    if (houseAccess) {
-      onLogin(houseAccess[0] as AccessRole);
-      return;
-    }
-    setError("E-mail ou senha incorretos.");
   }
 
   return (
@@ -216,7 +239,7 @@ type ManagedProfessional = (typeof people)[number] & {
 };
 type PortalUser = { id: string; name: string; email: string; role: string; house: string | null; active: boolean };
 type ProfileProgress = { training_code: string; sprint: number; status: string; completed_at: string | null; source?: string; updated_at: string };
-type EvaluationProgress = { sprint: number; evaluation_type: string; status: string; updated_at: string; filename?: string | null; size_bytes?: number | null; uploaded_by?: string | null; uploaded_at?: string | null };
+type EvaluationProgress = { sprint: number; evaluation_type: string; status: string; updated_at: string; filename?: string | null; size_bytes?: number | null; uploaded_by?: string | null; uploaded_at?: string | null; replacement_status?: "PENDING" | "APPROVED" | "COMPLETED" | null; replacement_requested_by?: string | null; replacement_requested_at?: string | null; replacement_approved_by?: string | null; replacement_approved_at?: string | null };
 type PracticalValidation = { training_code: string; sprint: number; evidence_type: string; os_number: string | null; justification: string | null; status: string; validated_by: string; validated_at: string };
 type SprintHistoryEntry = {
   id: string; previous_sprint: number; new_sprint: number; advanced_by: string; advanced_at: string;
@@ -226,12 +249,16 @@ type SprintHistoryEntry = {
     evaluations: { evaluation_type: string; status: string }[];
     practicalValidations: { training_code: string; evidence_type: string; os_number?: string | null; justification?: string | null }[];
     totals: { trainingsCompleted: number; evaluationsCompleted: number; practicalValidations: number };
+    source?: string; preservedFromSourcePortal?: boolean;
   };
 };
 type ProfessionalProfile = { professional: ManagedProfessional; progress: ProfileProgress[]; evaluations: EvaluationProgress[]; practicalValidations: PracticalValidation[]; sprintHistory?: SprintHistoryEntry[] };
 type AcademyRow = { professionalId: string; professionalName: string; trainingCode: string; trainingName: string; sprint: number; status: string; completedAt: string | null; changeType?: "inserted" | "updated" | "unchanged"; previousStatus?: string | null; previousCompletedAt?: string | null };
 type AcademyPreview = { filename: string; sheetName: string; peopleFound: number; matchedPeople: number; records: number; changedRows: number; insertedRows: number; updatedRows: number; unchangedRows: number; errorRows: number; approvedRows: number; unmatched: string[] };
-type ImportHistory = { id: string; filename: string; imported_by: string; total_rows: number; matched_rows: number; unmatched_rows: number; inserted_rows?: number; updated_rows?: number; unchanged_rows?: number; error_rows?: number; status: string; created_at: string };
+type ImportChangeDetail = { changeType: "inserted" | "updated"; professionalName: string; trainingCode: string; trainingName: string; sprint: number; previousStatus?: string | null; previousCompletedAt?: string | null; newStatus: string; newCompletedAt?: string | null };
+type ImportDocumentDetail = { changeType: "inserted" | "updated"; professionalName: string; sprint: number; evaluationType: string; filename?: string | null };
+type ImportSprintChange = { professionalName: string; previousSprint: number; newSprint: number };
+type ImportHistory = { id: string; filename: string; imported_by: string; total_rows: number; matched_rows: number; unmatched_rows: number; inserted_rows?: number; updated_rows?: number; unchanged_rows?: number; error_rows?: number; status: string; created_at: string; details?: ImportChangeDetail[]; document_details?: ImportDocumentDetail[]; sprint_changes?: ImportSprintChange[]; unmatched_names?: string[] };
 type OnboardingItem = { id: string; name: string; house: string; unit: string; active: boolean; created_at: string; tna_status: string; term_status: string; updated_by?: string; updated_at?: string };
 type AssessmentRecord = {
   professional_id: string; professional_name: string; house: string; unit: string; sprint: number;
@@ -694,9 +721,9 @@ function ReportCenter({ scope, house }: { scope: string; house?: string | null }
       <style>@page{size:A4 landscape;margin:12mm}body{font:11px Arial;color:#182237}h1{color:#0b2d6b;margin:0 0 5px}h2{color:#174c9e;margin:22px 0 7px}p{color:#68758a}table{width:100%;border-collapse:collapse;margin-bottom:18px}th{background:#0b2d6b;color:white;text-align:left}th,td{border:1px solid #dce3ed;padding:6px;vertical-align:top}tr:nth-child(even){background:#f5f8fc}.meta{display:flex;gap:28px;border-bottom:3px solid #ffd719;padding-bottom:12px}</style>
       </head><body><h1>Programa Chave do Saber</h1><div class="meta"><p><b>${safeText(definition?.title)}</b></p><p>${safeText(scope)}</p><p>Referência: ${safeText(month)}</p><p>Emitido em ${new Date().toLocaleString("pt-BR")}</p></div>
       ${sections.map((section) => {
-        const columns = Object.keys(section.rows[0] || { Informação: "" });
-        return `<h2>${safeText(section.title)}</h2>${section.rows.length ? `<table><thead><tr>${columns.map((column) => `<th>${safeText(column)}</th>`).join("")}</tr></thead><tbody>${section.rows.map((row) => `<tr>${columns.map((column) => `<td>${safeText(row[column])}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "<p>Nenhum registro encontrado para os filtros selecionados.</p>"}`;
-      }).join("")}<script>window.onload=()=>window.print()<\/script></body></html>`;
+      const columns = Object.keys(section.rows[0] || { Informação: "" });
+      return `<h2>${safeText(section.title)}</h2>${section.rows.length ? `<table><thead><tr>${columns.map((column) => `<th>${safeText(column)}</th>`).join("")}</tr></thead><tbody>${section.rows.map((row) => `<tr>${columns.map((column) => `<td>${safeText(row[column])}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "<p>Nenhum registro encontrado para os filtros selecionados.</p>"}`;
+    }).join("")}<script>window.onload=()=>window.print()<\/script></body></html>`;
     const blob = new Blob([html], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     window.open(url, "_blank", "noopener,noreferrer");
@@ -759,18 +786,32 @@ function PortalModule({ module, scope, house }: { module: "Relatórios" | "Confi
   }
 
   if (module === "Configurações") {
+    const profileName = scope.startsWith("Administrador") ? "Administrador Geral"
+      : scope.startsWith("Assistente") ? "Assistente de RH"
+      : scope.startsWith("Visualizador") ? "Visualizador"
+      : "Supervisor da unidade";
+    const scopeLabel = house ? `Unidade ${house}` : "Todas as unidades";
+    const permissions = profileName === "Administrador Geral"
+      ? ["Gestão de profissionais", "Gestão de usuários", "Todas as unidades", "Relatórios completos"]
+      : profileName === "Assistente de RH"
+      ? ["Atualização CNHi", "Avaliações", "Comportamental", "Todas as unidades"]
+      : profileName === "Visualizador"
+      ? ["Consulta de profissionais", "Consulta de treinamentos", "Relatórios da unidade", "Somente leitura"]
+      : ["Cronograma da unidade", "Validações práticas", "Envio de documentos", "Profissionais da unidade"];
     return (
       <>
         <div className="page-heading">
-          <div><p className="eyebrow">Preferências do portal</p><h1>Configurações</h1><p>Consulte seu perfil, a unidade vinculada e as regras de acesso.</p></div>
+          <div><p className="eyebrow">Conta e preferências</p><h1>Configurações</h1><p>Consulte os dados do acesso, permissões e orientações de segurança da sua conta.</p></div>
           <span className="database-badge">{scope}</span>
         </div>
         {supportNotice && <div className="notice"><span>i</span>{supportNotice}<button onClick={() => setSupportNotice("")}>×</button></div>}
-        <section className="panel settings-list">
-          <article><div><h2>Perfil e acesso</h2><p>O conteúdo do portal é filtrado conforme o login e a unidade vinculada.</p></div><span className="status success">Ativo</span></article>
-          <article><div><h2>Atualizações e importações</h2><p>BASE CNHI, TT AG e GEST DE DOC continuam restritas aos perfis responsáveis.</p></div><span className="role-chip">Permissão controlada</span></article>
-          <article><div><h2>Programação</h2><p>As casas realizam a programação; a Assistente de RH acompanha as datas em modo somente leitura.</p></div><span className="role-chip">Com histórico</span></article>
-          <article><div><h2>Segurança</h2><p>Para trocar senha ou alterar permissões, solicite o ajuste ao Administrador Geral.</p></div><button className="outline-button" onClick={() => setSupportNotice("Solicitação de acesso: entre em contato com o Administrador Geral ou com treinamentos@agromaxnh.com.br.")}>Solicitar suporte</button></article>
+        <section className="panel settings-direct-panel">
+          <div className="settings-direct-head"><span>♙</span><div><small>Perfil conectado</small><h2>{profileName}</h2><p>{scopeLabel} · acesso ativo e protegido</p></div><b className="status success">Ativo</b></div>
+          <div className="settings-direct-content">
+            <div><h3>Permissões</h3><div className="settings-direct-permissions">{permissions.map((permission) => <span key={permission}>✓ {permission}</span>)}</div></div>
+            <div><h3>Conta e segurança</h3><p>O conteúdo é filtrado conforme o seu perfil. Senha, unidade e permissões são alteradas somente pelo Administrador Geral.</p><button className="outline-button" onClick={() => setSupportNotice("Solicitação de acesso: entre em contato com o Administrador Geral ou com treinamentos@agromaxnh.com.br.")}>Solicitar suporte</button></div>
+          </div>
+          <div className="settings-direct-foot"><span>i</span>Treinamentos, avaliações, documentos e cronogramas permanecem separados por responsabilidade, com históricos preservados.</div>
         </section>
       </>
     );
@@ -922,18 +963,18 @@ function PortalModule({ module, scope, house }: { module: "Relatórios" | "Confi
               Integração <small>Etapa inicial</small>
             </button>
             <div className="bpm-sprints">
-            {[1,2,3,4,5,6].map((sprint) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedGuideFlow === sprint}
-                className={selectedGuideFlow === sprint ? "active" : ""}
-                onClick={() => setSelectedGuideFlow(sprint)}
-                key={sprint}
-              >
-                Sprint {sprint}{sprint === 3 && <small>+ Parceiros</small>}
-              </button>
-            ))}
+              {[1, 2, 3, 4, 5, 6].map((sprint) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedGuideFlow === sprint}
+                  className={selectedGuideFlow === sprint ? "active" : ""}
+                  onClick={() => setSelectedGuideFlow(sprint)}
+                  key={sprint}
+                >
+                  Sprint {sprint}{sprint === 3 && <small>+ Parceiros</small>}
+                </button>
+              ))}
             </div>
           </div>
           <div className="bpm-selected-title">
@@ -994,12 +1035,40 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const [academyPreview, setAcademyPreview] = useState<AcademyPreview | null>(null);
   const [academyRows, setAcademyRows] = useState<AcademyRow[]>([]);
   const [importHistory, setImportHistory] = useState<ImportHistory[]>([]);
+  const [selectedImportHistory, setSelectedImportHistory] = useState<ImportHistory | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [advancements, setAdvancements] = useState<SprintAdvancement[]>([]);
   const [manualProfessionalId, setManualProfessionalId] = useState("");
   const [manualTrainingCode, setManualTrainingCode] = useState("");
   const [manualCompletedAt, setManualCompletedAt] = useState("");
   const [manualBusy, setManualBusy] = useState(false);
+  const [notifications, setNotifications] = useState<PortalNotification[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  async function loadAdminNotifications() {
+    try {
+      const response = await fetch("/api/notifications?role=admin&viewerKey=admin-geral");
+      if (response.ok) setNotifications((await response.json()).notifications || []);
+    } catch { /* O painel continua disponível se os avisos estiverem temporariamente indisponíveis. */ }
+  }
+
+  useEffect(() => {
+    loadAdminNotifications();
+    const timer = window.setInterval(loadAdminNotifications, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  async function readAdminNotification(item: PortalNotification) {
+    await fetch("/api/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ viewerKey: "admin-geral", notificationId: item.id }) });
+    setNotifications((current) => current.map((notification) => notification.id === item.id ? { ...notification, is_read: 1 } : notification));
+    setNotificationsOpen(false);
+    if (["Profissionais", "Usuários", "Histórico de importações", "Trilha e Sprints", "Indicadores", "Relatórios", "Report Quinzenal", "Configurações", "Guia"].includes(item.target_module)) setActive(item.target_module);
+  }
+
+  async function readAllAdminNotifications() {
+    await fetch("/api/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ viewerKey: "admin-geral", all: true }) });
+    setNotifications((current) => current.map((notification) => ({ ...notification, is_read: 1 })));
+  }
 
   useEffect(() => {
     Promise.all([
@@ -1014,11 +1083,11 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (active === "Histórico de importações" || active === "Auditoria") {
+    if (active === "Histórico de importações") {
       fetch("/api/academy-import").then((response) => response.json())
         .then((data) => setImportHistory(data.history || [])).catch(() => undefined);
     }
-    if (active === "Trilha e Sprints" || active === "Auditoria") {
+    if (active === "Trilha e Sprints") {
       fetch("/api/sprint-advancements").then((response) => response.json())
         .then((data) => setAdvancements(data.advancements || [])).catch(() => undefined);
     }
@@ -1066,22 +1135,63 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
 
   async function addUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+
     const payload = {
-      name: String(form.get("name")), email: String(form.get("email")),
-      role: String(form.get("role")), house: String(form.get("house")) || null,
+      name: String(form.get("name") || "").trim(),
+      email: String(form.get("email") || "").trim().toLowerCase(),
+      password: String(form.get("password") || ""),
+      role: String(form.get("role") || "").trim(),
+      house: String(form.get("house") || "").trim() || null,
     };
+
+    if (!payload.name) {
+      setNotice("Informe o nome do usuário.");
+      return;
+    }
+
+    if (!payload.email.endsWith("@agromaxnh.com.br")) {
+      setNotice("Utilize um e-mail corporativo terminado em @agromaxnh.com.br.");
+      return;
+    }
+
+    if (payload.password.length < 8) {
+      setNotice("A senha temporária deve possuir pelo menos 8 caracteres.");
+      return;
+    }
+
+    if (!payload.role) {
+      setNotice("Selecione um perfil.");
+      return;
+    }
+
     try {
       const response = await fetch("/api/users", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
       });
+
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
+
+      if (!response.ok) {
+        throw new Error(data.error || "Não foi possível cadastrar o usuário.");
+      }
+
       setUsers((current) => [...current, data.user]);
+      formElement.reset();
       setShowUserForm(false);
       setNotice("Usuário cadastrado com sucesso.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Não foi possível cadastrar o usuário.");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível cadastrar o usuário."
+      );
     }
   }
 
@@ -1256,19 +1366,25 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     </>
   );
   const renderImportHistory = () => (
-    <section className="panel history-panel">
+    <><section className="panel history-panel">
       <div className="panel-title"><div><h2>Histórico de importações</h2><p>Responsável, data, horário e resultado das atualizações realizadas pela Assistente de RH.</p></div></div>
-      {importHistory.length ? <div className="table-wrap"><table><thead><tr><th>Data e hora</th><th>Arquivo</th><th>Responsável</th><th>Inseridos</th><th>Alterados</th><th>Mantidos</th><th>Erros</th><th>Status</th></tr></thead><tbody>
-        {importHistory.map((item) => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString("pt-BR")}</td><td><strong>{item.filename}</strong></td><td>{item.imported_by}</td><td>{item.inserted_rows || 0}</td><td>{item.updated_rows || 0}</td><td>{item.unchanged_rows || 0}</td><td>{item.error_rows || 0}</td><td><span className="status success">Aplicada</span></td></tr>)}
+      {importHistory.length ? <div className="table-wrap"><table><thead><tr><th>Data e hora</th><th>Arquivo</th><th>Responsável</th><th>Inseridos</th><th>Alterados</th><th>Mantidos</th><th>Erros</th><th>Status</th><th>Detalhes</th></tr></thead><tbody>
+        {importHistory.map((item) => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString("pt-BR")}</td><td><strong>{item.filename}</strong></td><td>{item.imported_by}</td><td>{item.inserted_rows || 0}</td><td>{item.updated_rows || 0}</td><td>{item.unchanged_rows || 0}</td><td>{item.error_rows || 0}</td><td><span className="status success">Aplicada</span></td><td><button className="outline-button import-detail-button" onClick={() => setSelectedImportHistory(item)}>Ver detalhes</button></td></tr>)}
       </tbody></table></div> : <div className="history-empty"><span>▥</span><p>Nenhuma atualização aplicada ainda.</p></div>}
-    </section>
+    </section>{selectedImportHistory && <div className="modal-backdrop"><div className="modal import-detail-modal"><div className="modal-head"><div><p>Alterações da base importada</p><h2>{selectedImportHistory.filename}</h2></div><button onClick={() => setSelectedImportHistory(null)}>×</button></div><div className="import-detail-body">
+      <div className="import-detail-meta"><span><small>Realizada em</small><strong>{new Date(selectedImportHistory.created_at).toLocaleString("pt-BR")}</strong></span><span><small>Responsável</small><strong>{selectedImportHistory.imported_by}</strong></span></div>
+      <div className="import-change-list"><div className="import-change-head"><h3>Treinamentos inseridos ou alterados</h3><span>{selectedImportHistory.details?.length || 0}</span></div>{selectedImportHistory.details?.length ? <div className="table-wrap"><table><thead><tr><th>Tipo</th><th>Profissional</th><th>Treinamento</th><th>Anterior</th><th>Novo</th></tr></thead><tbody>{selectedImportHistory.details.map((detail, index) => <tr key={`${detail.professionalName}-${detail.trainingCode}-${index}`}><td><span className={`import-change-type ${detail.changeType}`}>{detail.changeType === "inserted" ? "Inserido" : "Alterado"}</span></td><td><strong>{detail.professionalName}</strong><small className="table-subtitle">Sprint {detail.sprint}</small></td><td><strong>{detail.trainingName}</strong><small className="table-subtitle">{detail.trainingCode}</small></td><td>{detail.previousCompletedAt ? new Date(detail.previousCompletedAt).toLocaleDateString("pt-BR") : detail.previousStatus || "Não existia"}</td><td>{detail.newCompletedAt ? new Date(detail.newCompletedAt).toLocaleDateString("pt-BR") : detail.newStatus}</td></tr>)}</tbody></table></div> : <div className="import-detail-empty"><span>i</span><p>Nenhum treinamento foi inserido ou alterado nesta importação.</p></div>}</div>
+      <div className="import-change-list"><div className="import-change-head"><h3>Avaliações documentais</h3><span>{selectedImportHistory.document_details?.length || 0}</span></div>{selectedImportHistory.document_details?.length ? <div className="table-wrap"><table><thead><tr><th>Tipo</th><th>Profissional</th><th>Sprint</th><th>Avaliação</th></tr></thead><tbody>{selectedImportHistory.document_details.map((detail, index) => <tr key={`${detail.professionalName}-${detail.evaluationType}-${index}`}><td><span className={`import-change-type ${detail.changeType}`}>{detail.changeType === "inserted" ? "Inserida" : "Alterada"}</span></td><td><strong>{detail.professionalName}</strong></td><td>Sprint {detail.sprint}</td><td>{detail.evaluationType}{detail.filename ? ` · ${detail.filename}` : ""}</td></tr>)}</tbody></table></div> : <div className="import-detail-empty"><span>✓</span><p>Nenhuma avaliação documental foi alterada pela importação.</p></div>}</div>
+      <div className="import-change-list"><div className="import-change-head"><h3>Mudanças de Sprint</h3><span>{selectedImportHistory.sprint_changes?.length || 0}</span></div>{selectedImportHistory.sprint_changes?.length ? <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Anterior</th><th>Novo</th></tr></thead><tbody>{selectedImportHistory.sprint_changes.map((change, index) => <tr key={`${change.professionalName}-${index}`}><td><strong>{change.professionalName}</strong></td><td>Sprint {change.previousSprint}</td><td>Sprint {change.newSprint}</td></tr>)}</tbody></table></div> : <div className="import-detail-empty"><span>✓</span><p>Nenhum profissional mudou de Sprint com esta importação.</p></div>}</div>
+      {Boolean(selectedImportHistory.unmatched_names?.length) && <div className="import-unmatched"><strong>Nomes não identificados</strong><p>{selectedImportHistory.unmatched_names?.join(" · ")}</p></div>}
+    </div></div></div>}</>
   );
 
   const renderTrailManagement = () => (
     <>
       <div className="page-heading admin-heading"><div><p className="eyebrow">Governança da trilha</p><h1>Trilha e Sprints</h1><p>Acompanhe a distribuição dos profissionais e os avanços confirmados pelo RH.</p></div></div>
       <section className="metric-grid admin-metrics">
-        {[1,2,3,4,5,6].map((sprint) => <article key={sprint}><span className="metric-icon blue">{sprint}</span><div><p>Sprint {sprint}</p><strong>{professionals.filter((person) => person.active && person.sprint === sprint).length}</strong><small>profissionais ativos</small></div></article>)}
+        {[1, 2, 3, 4, 5, 6].map((sprint) => <article key={sprint}><span className="metric-icon blue">{sprint}</span><div><p>Sprint {sprint}</p><strong>{professionals.filter((person) => person.active && person.sprint === sprint).length}</strong><small>profissionais ativos</small></div></article>)}
       </section>
       <section className="panel admin-table-panel"><div className="panel-title"><div><h2>Avanços recentes</h2><p>Somente confirmações realizadas pela Assistente de RH</p></div></div>
         {advancements.length ? <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Unidade</th><th>Movimentação</th><th>Responsável</th><th>Data</th></tr></thead><tbody>
@@ -1361,58 +1477,50 @@ function AdminPanel({ onLogout }: { onLogout: () => void }) {
     );
   };
 
-  const renderAudit = () => {
-    const events = [
-      ...advancements.map((item) => ({ id: item.id, date: item.advanced_at, type: "Avanço de Sprint", detail: `${item.professional_name}: Sprint ${item.previous_sprint} → ${item.new_sprint}`, actor: item.advanced_by })),
-      ...importHistory.map((item) => ({ id: item.id, date: item.created_at, type: "Importação CNHi", detail: `${item.filename} · ${item.matched_rows} registros vinculados`, actor: item.imported_by })),
-    ].sort((a, b) => b.date.localeCompare(a.date));
-    return <>
-      <div className="page-heading admin-heading"><div><p className="eyebrow">Rastreabilidade</p><h1>Auditoria</h1><p>Histórico consolidado das principais alterações do programa.</p></div></div>
-      <section className="panel admin-table-panel">{events.length ? <div className="table-wrap"><table><thead><tr><th>Data</th><th>Evento</th><th>Detalhes</th><th>Responsável</th></tr></thead><tbody>
-        {events.map((event) => <tr key={`${event.type}-${event.id}`}><td>{new Date(event.date).toLocaleString("pt-BR")}</td><td><span className="role-chip">{event.type}</span></td><td>{event.detail}</td><td>{event.actor}</td></tr>)}
-      </tbody></table></div> : <div className="history-empty"><span>▥</span><p>Nenhum evento de auditoria registrado ainda.</p></div>}</section>
-    </>;
-  };
-
   return (
     <main className="app-shell admin-shell">
       <aside>
         <LogoMark compact />
         <div className="admin-badge">Administrador Geral</div>
         <nav>
-          {["Profissionais", "Conclusão manual", "Usuários", "Histórico de importações", "Trilha e Sprints", "Indicadores", "Auditoria", "Relatórios", "Report Quinzenal", "Configurações", "Guia"].map((item, index) => <button key={item} className={active === item ? "active" : ""} onClick={() => setActive(item)}><span>{["♟", "✓", "◎", "▥", "◫", "▤", "▥", "▥", "◩", "⚙", "?"][index]}</span>{item}</button>)}
+          {["Profissionais", "Conclusão manual", "Usuários", "Histórico de importações", "Trilha e Sprints", "Indicadores", "Relatórios", "Report Quinzenal", "Configurações", "Guia"].map((item, index) => <button key={item} className={active === item ? "active" : ""} onClick={() => setActive(item)}><span>{["♟", "✓", "◎", "▥", "◫", "▤", "▥", "◩", "⚙", "?"][index]}</span>{item}</button>)}
         </nav>
-        <div className="sidebar-bottom"><button onClick={onLogout}><span>↪</span>Sair do portal</button></div>
+        <div className="sidebar-bottom"><button onClick={onLogout}><span>↪</span>Sair do portal</button><div className="portal-version">Portal Chave do Saber · v{PORTAL_VERSION}</div></div>
       </aside>
       <section className="workspace">
-        <header><div className="mobile-brand"><LogoMark compact /></div><p>Área de administração e segurança</p><div className="header-actions"><div className="profile"><span>AG</span><div><strong>Administrador Geral</strong><small>Acesso completo</small></div><button onClick={onLogout} title="Sair">⌄</button></div></div></header>
+        <header><div className="mobile-brand"><LogoMark compact /></div><p>Área de administração e segurança</p><div className="header-actions"><div className="notification-center"><button className="notification-bell" aria-label={`Notificações: ${notifications.filter((item) => !item.is_read).length} não lidas`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>🔔{notifications.some((item) => !item.is_read) && <b>{Math.min(9, notifications.filter((item) => !item.is_read).length)}{notifications.filter((item) => !item.is_read).length > 9 ? "+" : ""}</b>}</button>{notificationsOpen && <div className="notification-popover"><div className="notification-head"><div><strong>Movimentações do portal</strong><small>{notifications.filter((item) => !item.is_read).length} não lidas</small></div><button onClick={readAllAdminNotifications} disabled={!notifications.some((item) => !item.is_read)}>Marcar todas como lidas</button></div><div className="notification-list">{notifications.map((item) => <button key={item.id} className={item.is_read ? "read" : "unread"} onClick={() => readAdminNotification(item)}><span className="notification-symbol">{item.target_module === "Cronograma" ? "▦" : item.title.includes("exclu") ? "−" : item.title.includes("alter") || item.title.includes("atualiz") ? "↻" : "+"}</span><div><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleString("pt-BR")} · {item.actor}</small></div>{!item.is_read && <i />}</button>)}{!notifications.length && <div className="notification-empty"><span>✓</span><strong>Tudo em dia</strong><p>Nenhuma movimentação recente foi registrada.</p></div>}</div></div>}</div><div className="profile"><span>AG</span><div><strong>Administrador Geral</strong><small>Acesso completo</small></div><button onClick={onLogout} title="Sair">⌄</button></div></div></header>
         <div className="page-content">
           {notice && <div className="notice"><span>✓</span>{notice}<button onClick={() => setNotice("")}>×</button></div>}
-          {active === "Profissionais" ? renderProfessionals() : active === "Conclusão manual" ? renderManualCompletion() : active === "Usuários" ? renderUsers() : active === "Histórico de importações" ? <><div className="page-heading admin-heading"><div><p className="eyebrow">Consulta gerencial</p><h1>Histórico de importações</h1><p>Confira quem atualizou a base, quando e qual foi o resultado. A importação é realizada pela Assistente de RH.</p></div></div>{renderImportHistory()}</> : active === "Trilha e Sprints" ? renderTrailManagement() : active === "Indicadores" ? renderIndicators() : active === "Auditoria" ? renderAudit() : active === "Report Quinzenal" ? <AdminBiweeklyReport professionals={professionals} /> : active === "Relatórios" || active === "Configurações" || active === "Guia" ? <PortalModule module={active} scope="Administrador Geral · Todas as casas" house={null} /> : null}
+          {active === "Profissionais" ? renderProfessionals() : active === "Conclusão manual" ? renderManualCompletion() : active === "Usuários" ? renderUsers() : active === "Histórico de importações" ? <><div className="page-heading admin-heading"><div><p className="eyebrow">Consulta gerencial</p><h1>Histórico de importações</h1><p>Confira quem atualizou a base, quando e qual foi o resultado. A importação é realizada pela Assistente de RH.</p></div></div>{renderImportHistory()}</> : active === "Trilha e Sprints" ? renderTrailManagement() : active === "Indicadores" ? renderIndicators() : active === "Report Quinzenal" ? <AdminBiweeklyReport professionals={professionals} /> : active === "Relatórios" || active === "Configurações" || active === "Guia" ? <PortalModule module={active} scope="Administrador Geral · Todas as casas" house={null} /> : null}
         </div>
       </section>
       {showProfessionalForm && <div className="modal-backdrop"><div className="modal"><div className="modal-head"><div><p>Novo cadastro</p><h2>Adicionar profissional</h2></div><button onClick={() => setShowProfessionalForm(false)}>×</button></div><form onSubmit={addProfessional}>
         <label>Nome completo<input name="name" required placeholder="Nome do profissional" /></label>
         <label>Cargo ou função<input name="position" required placeholder="Ex.: Técnico de Serviços" /></label>
-        <div className="form-grid"><label>Casa<select name="house" required><option value="ANA">ANA — Ananindeua</option><option value="PGM">PGM — Paragominas</option><option value="STM">STM — Santarém</option><option value="TAI">TAI — Tailândia</option></select></label><label>Sprint inicial<select name="sprint">{[1,2,3,4,5,6].map((number) => <option key={number} value={number}>Sprint {number}</option>)}</select></label></div>
+        <div className="form-grid"><label>Casa<select name="house" required><option value="ANA">ANA — Ananindeua</option><option value="PGM">PGM — Paragominas</option><option value="STM">STM — Santarém</option><option value="TAI">TAI — Tailândia</option></select></label><label>Sprint inicial<select name="sprint">{[1, 2, 3, 4, 5, 6].map((number) => <option key={number} value={number}>Sprint {number}</option>)}</select></label></div>
         <div className="modal-actions"><button type="button" onClick={() => setShowProfessionalForm(false)}>Cancelar</button><button className="admin-primary" type="submit">Cadastrar profissional</button></div>
       </form></div></div>}
-      {showUserForm && <div className="modal-backdrop"><div className="modal"><div className="modal-head"><div><p>Novo acesso</p><h2>Cadastrar usuário</h2></div><button onClick={() => setShowUserForm(false)}>×</button></div><form onSubmit={addUser}>
-        <label>Nome completo<input name="name" required placeholder="Nome do usuário" /></label><label>E-mail corporativo<input name="email" type="email" required pattern=".+@agromaxnh\.com\.br" title="Use um e-mail terminado em @agromaxnh.com.br" placeholder="usuario@agromaxnh.com.br" /></label>
-        <div className="form-grid"><label>Perfil<select name="role"><option>Supervisor</option><option>Assistente de RH</option><option>Visualizador</option><option>Administrador Geral</option></select></label><label>Casa<select name="house"><option value="">Todas as casas</option><option value="ANA">ANA</option><option value="PGM">PGM</option><option value="STM">STM</option><option value="TAI">TAI</option></select></label></div>
+      {showUserForm && <div className="modal-backdrop"><div className="modal"><div className="modal-head"><div><p>Novo acesso</p><h2>Cadastrar usuário</h2></div><button type="button" onClick={() => setShowUserForm(false)}>×</button></div><form onSubmit={addUser}>
+        <label>Nome completo<input name="name" required minLength={2} maxLength={120} placeholder="Nome do usuário" /></label>
+        <label>E-mail corporativo<input name="email" type="email" required maxLength={254} pattern=".+@agromaxnh\.com\.br" title="Use um e-mail terminado em @agromaxnh.com.br" placeholder="usuario@agromaxnh.com.br" autoComplete="email" /></label>
+        <label>Senha temporária<input name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="Mínimo de 8 caracteres" /></label>
+        <div className="form-grid">
+          <label>Perfil<select name="role" required defaultValue="Supervisor"><option value="Supervisor">Supervisor</option><option value="Assistente de RH">Assistente de RH</option><option value="Visualizador">Visualizador</option><option value="Administrador Geral">Administrador Geral</option></select></label>
+          <label>Casa<select name="house" defaultValue=""><option value="">Todas as casas</option><option value="ANA">ANA</option><option value="PGM">PGM</option><option value="STM">STM</option><option value="TAI">TAI</option></select></label>
+        </div>
         <div className="modal-actions"><button type="button" onClick={() => setShowUserForm(false)}>Cancelar</button><button className="admin-primary" type="submit">Criar usuário</button></div>
       </form></div></div>}
     </main>
   );
 }
 
-function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => void; house?: "ANA" | "PGM" | "STM" | "TAI"; assistantRh?: boolean }) {
+function Dashboard({ onLogout, house, assistantRh = false, viewer = false }: { onLogout: () => void; house?: HouseAccess; assistantRh?: boolean; viewer?: boolean }) {
   const [active, setActive] = useState("Onboarding");
   const [selectedSprint, setSelectedSprint] = useState(1);
   const [unit, setUnit] = useState("Todas as unidades");
   const [search, setSearch] = useState("");
   const [trainingSearch, setTrainingSearch] = useState("");
-  const [trainingTypeFilter, setTrainingTypeFilter] = useState<"Todos" | "CNHi" | "Prático" | "Parceiro">("Todos");
+  const [trainingTypeFilter, setTrainingTypeFilter] = useState<"Todos" | "CNHi" | "Prático" | "Parceiro" | "Comportamental">("Todos");
   const [profileSearch, setProfileSearch] = useState("");
   const [selectedProfessionalId, setSelectedProfessionalId] = useState<string | null>(null);
   const [professionalProfile, setProfessionalProfile] = useState<ProfessionalProfile | null>(null);
@@ -1447,11 +1555,15 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
   const [assessmentProfessional, setAssessmentProfessional] = useState("");
   const [assessmentDrafts, setAssessmentDrafts] = useState<Record<string, Partial<AssessmentRecord>>>({});
   const [assessmentBusy, setAssessmentBusy] = useState(false);
+  const [behavioralProfessionalId, setBehavioralProfessionalId] = useState("");
+  const [behavioralDate, setBehavioralDate] = useState("");
+  const [behavioralBusy, setBehavioralBusy] = useState(false);
   const assessmentKey = (professionalId: string, sprint: number) => `${professionalId}::${sprint}`;
   const [academyFile, setAcademyFile] = useState<File | null>(null);
   const [academyPreview, setAcademyPreview] = useState<AcademyPreview | null>(null);
   const [academyRows, setAcademyRows] = useState<AcademyRow[]>([]);
   const [importHistory, setImportHistory] = useState<ImportHistory[]>([]);
+  const [selectedImportHistory, setSelectedImportHistory] = useState<ImportHistory | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [dashboardPeople, setDashboardPeople] = useState<ManagedProfessional[]>(
     people.map((person, index) => ({
@@ -1460,7 +1572,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
       active: !person.name.toLowerCase().includes("desligado"),
     }))
   );
-  const houseUnit = house ? unitAccess[house].unit : null;
+  const houseUnit = house ? ({ ANA: "Ananindeua", PGM: "Paragominas", STM: "Santarém", TAI: "Tailândia" } as const)[house] : null;
   const notificationRole = assistantRh ? "rh" : house ? "house" : "supervisor";
   const notificationViewerKey = assistantRh ? "rh" : house ? `house-${house}` : "supervisor";
 
@@ -1494,7 +1606,10 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
     fetch("/api/professionals")
       .then((response) => response.ok ? response.json() : Promise.reject())
       .then((data) => {
-        if (data.professionals) setDashboardPeople(data.professionals);
+        // O banco pode estar conectado, mas ainda sem profissionais importados.
+        // Nesse caso, preserva a mesma base já exibida ao Administrador Geral
+        // em vez de substituir o painel de RH/Supervisor por uma lista vazia.
+        if (data.professionals?.length) setDashboardPeople(data.professionals);
       })
       .catch(() => undefined);
   }, []);
@@ -1509,24 +1624,24 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
     setScheduleLoading(true);
     Promise.all([
       Promise.all(allowedPeople.map(async (person) => {
-      const response = await fetch(`/api/professional-profile?id=${encodeURIComponent(person.id)}&house=${house || "ALL"}`);
-      if (!response.ok) return [];
-      const profile = await response.json() as ProfessionalProfile;
-      const approved = new Set((profile.progress || []).filter((item) => item.status === "APROVADO").map((item) => item.training_code));
-      const practical = new Set((profile.practicalValidations || []).map((item) => item.training_code));
-      return trainingCatalog
-        .filter((training) => training.sprint <= person.sprint)
-        .map((training): PendingScheduleItem => ({
-          professionalId: person.id,
-          professional: person.name,
-          unit: person.unit,
-          sprint: person.sprint,
-          code: training.code,
-          training: training.name,
-          type: training.type === "Prático" ? "Prático" : "CNHi",
-          completed: training.type === "Prático" ? practical.has(training.code) : approved.has(training.code),
-          plannedDate: null,
-        }));
+        const response = await fetch(`/api/professional-profile?id=${encodeURIComponent(person.id)}&house=${house || "ALL"}`);
+        if (!response.ok) return [];
+        const profile = await response.json() as ProfessionalProfile;
+        const approved = new Set((profile.progress || []).filter((item) => item.status === "APROVADO").map((item) => item.training_code));
+        const practical = new Set((profile.practicalValidations || []).map((item) => item.training_code));
+        return trainingCatalog
+          .filter((training) => training.sprint <= person.sprint)
+          .map((training): PendingScheduleItem => ({
+            professionalId: person.id,
+            professional: person.name,
+            unit: person.unit,
+            sprint: person.sprint,
+            code: training.code,
+            training: training.name,
+            type: training.type === "Prático" ? "Prático" : "CNHi",
+            completed: training.type === "Prático" ? practical.has(training.code) : approved.has(training.code),
+            plannedDate: null,
+          }));
       })),
       fetch(`/api/training-schedules?house=${house || "ALL"}`).then((response) => response.ok ? response.json() : { schedules: [], history: [] }),
     ])
@@ -1548,7 +1663,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
 
   const selectedScheduleOptions = useMemo(() =>
     scheduleItems.filter((item) => item.professionalId === scheduleProfessional && !item.completed),
-  [scheduleItems, scheduleProfessional]);
+    [scheduleItems, scheduleProfessional]);
 
   async function saveSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1771,29 +1886,30 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
       <section className="panel admin-table-panel">
         <div className="panel-title"><div><h2>TNA do profissional</h2><p>A TNA é realizada e registrada uma única vez em todo o programa, com nota percentual.</p></div><span className="database-badge">Avaliação única</span></div>
         {!selectedAssessmentProfessional ? <div className="assessment-empty">Selecione um profissional acima para visualizar a TNA.</div> :
-        tnaRecord && <div className="assessment-single-score">
-          <div><strong>TNA (%)</strong><small>Esta nota vale para todos os Sprints e é exibida em percentual.</small></div>
-          {assistantRh
-            ? <div className="percentage-input"><input className="score-input" type="number" min="0" max="100" step="0.1" placeholder="0 a 100" value={String(assessmentDrafts[tnaDraftKey]?.tna_score ?? tnaRecord.tna_score ?? "")} onChange={(e) => setAssessmentDrafts((current) => ({ ...current, [tnaDraftKey]: { tna_score: e.target.value === "" ? null : Number(e.target.value) } }))} aria-label={`TNA percentual de ${tnaRecord.professional_name}`} /><span>%</span></div>
-            : <strong>{tnaRecord.tna_score === null ? "—" : `${tnaRecord.tna_score}%`}</strong>}
-          {assistantRh && <button className="admin-primary" disabled={assessmentBusy || !assessmentDrafts[tnaDraftKey]} onClick={() => saveAssessment(tnaRecord, ["tna_score"], tnaDraftKey)}>{tnaRecord.tna_score === null ? "Salvar nota da TNA" : "Salvar edição da TNA"}</button>}
-        </div>}
+          tnaRecord && <div className="assessment-single-score">
+            <div><strong>TNA (%)</strong><small>Esta nota vale para todos os Sprints e é exibida em percentual.</small></div>
+            {assistantRh
+              ? <div className="percentage-input"><input className="score-input" type="number" min="0" max="100" step="0.1" placeholder="0 a 100" value={String(assessmentDrafts[tnaDraftKey]?.tna_score ?? tnaRecord.tna_score ?? "")} onChange={(e) => setAssessmentDrafts((current) => ({ ...current, [tnaDraftKey]: { tna_score: e.target.value === "" ? null : Number(e.target.value) } }))} aria-label={`TNA percentual de ${tnaRecord.professional_name}`} /><span>%</span></div>
+              : <strong>{tnaRecord.tna_score === null ? "—" : `${tnaRecord.tna_score}%`}</strong>}
+            {assistantRh && <button className="admin-primary" disabled={assessmentBusy || !assessmentDrafts[tnaDraftKey]} onClick={() => saveAssessment(tnaRecord, ["tna_score"], tnaDraftKey)}>{tnaRecord.tna_score === null ? "Salvar nota da TNA" : "Salvar edição da TNA"}</button>}
+          </div>}
       </section>
       <section className="panel admin-table-panel">
         <div className="panel-title"><div><h2>Avaliações por Sprint</h2><p>{assistantRh ? "Preencha as três notas percentuais de cada Sprint. Toda edição fica registrada." : "Consulta das notas percentuais preenchidas pela Assistente de RH."}</p></div><span className="database-badge">{assistantRh ? "Edição pelo RH" : "Somente visualização"}</span></div>
         {!selectedAssessmentProfessional ? <div className="assessment-empty">Selecione um profissional acima para visualizar as avaliações dos Sprints 1 a 6.</div> :
-        <div className="table-wrap"><table><thead><tr><th>Sprint</th><th>Técnica</th><th>Comportamental</th><th>Prática</th><th>Última atualização</th>{assistantRh && <th>Ação</th>}</tr></thead><tbody>
-          {selectedAssessments.map((record) => {
-            const key = assessmentKey(record.professional_id, record.sprint);
-            return <tr key={key}>
-            <td><span className="sprint-chip">Sprint {record.sprint}</span></td>
-            {(["technical_score", "behavioral_score", "practical_score"] as const).map((field) => <td key={field}>{assistantRh
-              ? <div className="percentage-input"><input className="score-input" type="number" min="0" max="100" step="0.1" placeholder="0 a 100" value={String(assessmentDrafts[key]?.[field] ?? record[field] ?? "")} onChange={(e) => setAssessmentDrafts((current) => ({ ...current, [key]: { ...(current[key] || {}), [field]: e.target.value === "" ? null : Number(e.target.value) } }))} aria-label={`${labels[field]} percentual de ${record.professional_name} no Sprint ${record.sprint}`} /><span>%</span></div>
-              : <strong>{record[field] === null ? "—" : `${record[field]}%`}</strong>}</td>)}
-            <td>{record.updated_at ? new Date(record.updated_at).toLocaleString("pt-BR") : "Ainda não preenchida"}{record.updated_by && <small className="table-subtitle">por {record.updated_by}</small>}</td>
-            {assistantRh && <td><button className="admin-primary" disabled={assessmentBusy || !assessmentDrafts[key]} onClick={() => saveAssessment(record)}>{hasSprintScores(record) ? "Salvar edição" : "Salvar notas"}</button></td>}
-          </tr>;})}
-        </tbody></table></div>}
+          <div className="table-wrap"><table><thead><tr><th>Sprint</th><th>Técnica</th><th>Comportamental</th><th>Prática</th><th>Última atualização</th>{assistantRh && <th>Ação</th>}</tr></thead><tbody>
+            {selectedAssessments.map((record) => {
+              const key = assessmentKey(record.professional_id, record.sprint);
+              return <tr key={key}>
+                <td><span className="sprint-chip">Sprint {record.sprint}</span></td>
+                {(["technical_score", "behavioral_score", "practical_score"] as const).map((field) => <td key={field}>{assistantRh
+                  ? <div className="percentage-input"><input className="score-input" type="number" min="0" max="100" step="0.1" placeholder="0 a 100" value={String(assessmentDrafts[key]?.[field] ?? record[field] ?? "")} onChange={(e) => setAssessmentDrafts((current) => ({ ...current, [key]: { ...(current[key] || {}), [field]: e.target.value === "" ? null : Number(e.target.value) } }))} aria-label={`${labels[field]} percentual de ${record.professional_name} no Sprint ${record.sprint}`} /><span>%</span></div>
+                  : <strong>{record[field] === null ? "—" : `${record[field]}%`}</strong>}</td>)}
+                <td>{record.updated_at ? new Date(record.updated_at).toLocaleString("pt-BR") : "Ainda não preenchida"}{record.updated_by && <small className="table-subtitle">por {record.updated_by}</small>}</td>
+                {assistantRh && <td><button className="admin-primary" disabled={assessmentBusy || !assessmentDrafts[key]} onClick={() => saveAssessment(record)}>{hasSprintScores(record) ? "Salvar edição" : "Salvar notas"}</button></td>}
+              </tr>;
+            })}
+          </tbody></table></div>}
       </section>
       <section className="panel history-panel"><div className="panel-title"><div><h2>Histórico de avaliações</h2><p>Registro permanente de cada nota salva ou editada, com os valores anterior e novo.</p></div><span className="database-badge">{selectedAssessmentHistory.length} registros</span></div>
         <div className="table-wrap"><table><thead><tr><th>Ação</th><th>Sprint</th><th>Campo</th><th>Valor anterior</th><th>Novo valor</th><th>Responsável</th><th>Data e hora</th></tr></thead><tbody>
@@ -1815,11 +1931,80 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
       {academyPreview && <section className="panel preview-panel"><div className="preview-metrics">
         <article className="inserted"><small>Inseridos</small><strong>{academyPreview.insertedRows}</strong></article><article className="updated"><small>Alterados</small><strong>{academyPreview.updatedRows}</strong></article><article className="unchanged"><small>Sem alteração</small><strong>{academyPreview.unchangedRows}</strong></article><article className="errors"><small>Erros</small><strong>{academyPreview.errorRows}</strong></article>
       </div><div className="confirm-bar"><div><strong>Confirmar atualização?</strong><span>Nada será gravado antes da confirmação.</span></div><button className="admin-primary" disabled={importBusy} onClick={applyRhAcademyImport}>Confirmar atualização</button></div></section>}
-      <section className="panel history-panel"><div className="panel-title"><div><h2>Histórico</h2><p>Importações realizadas pela Assistente de RH</p></div></div><div className="table-wrap"><table><thead><tr><th>Data e hora</th><th>Arquivo</th><th>Responsável</th><th>Inseridos</th><th>Alterados</th><th>Status</th></tr></thead><tbody>
-        {importHistory.map((item) => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString("pt-BR")}</td><td>{item.filename}</td><td>{item.imported_by}</td><td>{item.inserted_rows || 0}</td><td>{item.updated_rows || 0}</td><td><span className="status success">Aplicada</span></td></tr>)}
+      <section className="panel history-panel"><div className="panel-title"><div><h2>Histórico</h2><p>Importações realizadas pela Assistente de RH</p></div></div><div className="table-wrap"><table><thead><tr><th>Data e hora</th><th>Arquivo</th><th>Responsável</th><th>Inseridos</th><th>Alterados</th><th>Mantidos</th><th>Erros</th><th>Status</th><th></th></tr></thead><tbody>
+        {importHistory.map((item) => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString("pt-BR")}</td><td><strong>{item.filename}</strong></td><td>{item.imported_by}</td><td>{item.inserted_rows || 0}</td><td>{item.updated_rows || 0}</td><td>{item.unchanged_rows || 0}</td><td>{item.error_rows || 0}</td><td><span className="status success">Aplicada</span></td><td><button className="outline-button import-detail-button" onClick={() => setSelectedImportHistory(item)}>Ver detalhes</button></td></tr>)}
       </tbody></table></div></section>
+      {selectedImportHistory && <div className="modal-backdrop"><div className="modal import-detail-modal"><div className="modal-head"><div><p>Detalhes da importação</p><h2>{selectedImportHistory.filename}</h2></div><button onClick={() => setSelectedImportHistory(null)}>×</button></div><div className="import-detail-body">
+        <div className="import-detail-meta"><span><small>Realizada em</small><strong>{new Date(selectedImportHistory.created_at).toLocaleString("pt-BR")}</strong></span><span><small>Responsável</small><strong>{selectedImportHistory.imported_by}</strong></span></div>
+        <div className="preview-metrics import-detail-metrics"><article className="inserted"><small>Inseridos</small><strong>{selectedImportHistory.inserted_rows || 0}</strong></article><article className="updated"><small>Alterados</small><strong>{selectedImportHistory.updated_rows || 0}</strong></article><article className="unchanged"><small>Mantidos</small><strong>{selectedImportHistory.unchanged_rows || 0}</strong></article><article className="errors"><small>Erros</small><strong>{selectedImportHistory.error_rows || 0}</strong></article></div>
+        <div className="import-change-list"><div className="import-change-head"><h3>O que mudou</h3><span>{selectedImportHistory.details?.length || 0} registros detalhados</span></div>
+          {selectedImportHistory.details?.length ? <div className="table-wrap"><table><thead><tr><th>Tipo</th><th>Profissional</th><th>Treinamento</th><th>Anterior</th><th>Novo</th></tr></thead><tbody>{selectedImportHistory.details.map((detail, index) => <tr key={`${detail.professionalName}-${detail.trainingCode}-${index}`}><td><span className={`import-change-type ${detail.changeType}`}>{detail.changeType === "inserted" ? "Inserido" : "Alterado"}</span></td><td><strong>{detail.professionalName}</strong><small className="table-subtitle">Sprint {detail.sprint}</small></td><td><strong>{detail.trainingName}</strong><small className="table-subtitle">{detail.trainingCode}</small></td><td>{detail.previousCompletedAt ? new Date(detail.previousCompletedAt).toLocaleDateString("pt-BR") : detail.previousStatus || "—"}</td><td>{detail.newCompletedAt ? new Date(detail.newCompletedAt).toLocaleDateString("pt-BR") : detail.newStatus}</td></tr>)}</tbody></table></div> : <div className="import-detail-empty"><span>i</span><p>Esta importação é anterior ao detalhamento por linha. Os totais acima foram preservados, mas os nomes dos registros alterados não estavam armazenados.</p></div>}
+        </div>
+        <div className="import-change-list"><div className="import-change-head"><h3>Avaliações documentais</h3><span>{selectedImportHistory.document_details?.length || 0}</span></div>{selectedImportHistory.document_details?.length ? <div className="table-wrap"><table><thead><tr><th>Tipo</th><th>Profissional</th><th>Sprint</th><th>Avaliação</th></tr></thead><tbody>{selectedImportHistory.document_details.map((detail, index) => <tr key={`${detail.professionalName}-${detail.evaluationType}-${index}`}><td><span className={`import-change-type ${detail.changeType}`}>{detail.changeType === "inserted" ? "Inserida" : "Alterada"}</span></td><td><strong>{detail.professionalName}</strong></td><td>Sprint {detail.sprint}</td><td>{detail.evaluationType}{detail.filename ? ` · ${detail.filename}` : ""}</td></tr>)}</tbody></table></div> : <div className="import-detail-empty"><span>✓</span><p>Nenhuma avaliação documental foi alterada pela importação.</p></div>}</div>
+        <div className="import-change-list"><div className="import-change-head"><h3>Mudanças de Sprint</h3><span>{selectedImportHistory.sprint_changes?.length || 0}</span></div>{selectedImportHistory.sprint_changes?.length ? <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Anterior</th><th>Novo</th></tr></thead><tbody>{selectedImportHistory.sprint_changes.map((change, index) => <tr key={`${change.professionalName}-${index}`}><td><strong>{change.professionalName}</strong></td><td>Sprint {change.previousSprint}</td><td>Sprint {change.newSprint}</td></tr>)}</tbody></table></div> : <div className="import-detail-empty"><span>✓</span><p>Nenhum profissional mudou de Sprint com esta importação.</p></div>}</div>
+        {Boolean(selectedImportHistory.unmatched_names?.length) && <div className="import-unmatched"><strong>Nomes não identificados</strong><p>{selectedImportHistory.unmatched_names?.join(" · ")}</p></div>}
+      </div></div></div>}
     </>
   );
+
+  async function validateBehavioralTraining(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const professional = allowedPeople.find((person) => person.id === behavioralProfessionalId);
+    const training = behavioralTrainings.find((item) => item.sprint === professional?.sprint);
+    if (!professional || !training || !behavioralDate) return;
+    setBehavioralBusy(true);
+    try {
+      const response = await fetch("/api/manual-training-completions", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ professionalId: professional.id, trainingCode: training.code, completedAt: behavioralDate, changedBy: "Assistente de RH" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      const [profileResponse, professionalsResponse] = await Promise.all([
+        fetch(`/api/professional-profile?id=${encodeURIComponent(professional.id)}&house=ALL`),
+        fetch("/api/professionals"),
+      ]);
+      setProfessionalProfile(await profileResponse.json());
+      setDashboardPeople((await professionalsResponse.json()).professionals || dashboardPeople);
+      setBehavioralDate("");
+      setDashboardNotice(`${training.name} validado para ${professional.name}.`);
+    } catch (error) {
+      setDashboardNotice(error instanceof Error ? error.message : "Não foi possível validar o treinamento comportamental.");
+    } finally { setBehavioralBusy(false); }
+  }
+
+  const renderBehavioral = () => {
+    const professional = allowedPeople.find((person) => person.id === behavioralProfessionalId);
+    const training = behavioralTrainings.find((item) => item.sprint === professional?.sprint);
+    const matchingProfile = professionalProfile?.professional.id === professional?.id ? professionalProfile : null;
+    const completion = matchingProfile?.progress.find((item) => item.training_code === training?.code && item.status === "APROVADO");
+    const completedBehavioralCodes = new Set((matchingProfile?.progress || []).filter((item) => item.status === "APROVADO").map((item) => item.training_code));
+    return <>
+      <div className="page-heading behavioral-heading"><div><p className="eyebrow">Desenvolvimento humano</p><h1>Comportamental</h1><p>Registre e acompanhe o objetivo comportamental do Sprint atual de cada profissional.</p></div><span className="database-badge">◆ Gestão pela Assistente de RH</span></div>
+      <section className="behavioral-summary">
+        <article><span>♟</span><div><small>Profissional selecionado</small><strong>{professional?.name || "Nenhum profissional"}</strong><p>{professional ? `${professional.unit} · ${professional.house}` : "Selecione abaixo para começar"}</p></div></article>
+        <article><span>◎</span><div><small>Etapa atual</small><strong>{professional ? `Sprint ${professional.sprint}` : "—"}</strong><p>{professional ? sprintMeta[professional.sprint - 1]?.label : "Sprint não selecionado"}</p></div></article>
+        <article className={completion ? "complete" : ""}><span>{completion ? "✓" : "◷"}</span><div><small>Situação</small><strong>{completion ? "Concluído" : professional ? "Aguardando validação" : "—"}</strong><p>{completion?.completed_at ? new Date(completion.completed_at).toLocaleDateString("pt-BR") : "Data ainda não confirmada"}</p></div></article>
+      </section>
+      <section className="behavioral-workspace">
+        <article className="panel behavioral-form-card">
+          <div className="panel-title"><div><h2>Registrar realização</h2><p>Selecione o profissional e informe quando o treinamento foi realizado.</p></div><span className="behavioral-step">1</span></div>
+          <form className="behavioral-form" onSubmit={validateBehavioralTraining}>
+            <label>Profissional<select required value={behavioralProfessionalId} onChange={(event) => { setBehavioralProfessionalId(event.target.value); setSelectedProfessionalId(event.target.value || null); setBehavioralDate(""); }}><option value="">Selecione um profissional</option>{allowedPeople.map((person) => <option key={person.id} value={person.id}>{person.name} · {person.unit}</option>)}</select></label>
+            <div className="behavioral-form-row"><label>Sprint atual<input readOnly value={professional ? `Sprint ${professional.sprint}` : "—"} /></label><label>Data de realização<input required type="date" max={new Date().toISOString().slice(0, 10)} value={completion?.completed_at ? completion.completed_at.slice(0, 10) : behavioralDate} disabled={!professional || profileLoading || !matchingProfile || Boolean(completion)} onChange={(event) => setBehavioralDate(event.target.value)} /></label></div>
+            <div className="behavioral-form-note"><span>i</span><p>A validação confirma a realização do objetivo do Sprint atual e fica preservada no histórico do profissional.</p></div>
+            <button className="admin-primary behavioral-submit" disabled={!professional || !matchingProfile || profileLoading || !behavioralDate || behavioralBusy || Boolean(completion)} type="submit">{behavioralBusy ? "Validando..." : completion ? "✓ Treinamento já validado" : "✓ Validar realização"}</button>
+          </form>
+        </article>
+        <article className={`panel behavioral-objective-card ${completion ? "complete" : ""}`}>
+          <div className="panel-title"><div><h2>Objetivo atual</h2><p>Treinamento correspondente ao Sprint do profissional.</p></div><span className="behavioral-step">2</span></div>
+          {professional && training ? <div className="behavioral-objective-content"><span className="behavioral-objective-icon">{completion ? "✓" : "◆"}</span><small>Sprint {professional.sprint} · {training.code}</small><h3>{training.name}</h3><p>{profileLoading ? "Consultando histórico..." : completion?.completed_at ? `Realizado em ${new Date(completion.completed_at).toLocaleDateString("pt-BR")} e validado pela Assistente de RH.` : "Informe a data ao lado para confirmar a realização deste treinamento."}</p><b>{completion ? "Treinamento concluído" : "Aguardando validação"}</b></div> : <div className="behavioral-empty"><span>◆</span><strong>Objetivo ainda não selecionado</strong><p>Escolha um profissional para carregar automaticamente o treinamento do Sprint atual.</p></div>}
+        </article>
+      </section>
+      <section className="panel behavioral-journey"><div className="panel-title"><div><h2>Trilha comportamental</h2><p>Objetivos previstos do Sprint 1 ao Sprint 6.</p></div><span className="database-badge">6 objetivos</span></div><div className="behavioral-sprint-track">{behavioralTrainings.map((item) => { const done = completedBehavioralCodes.has(item.code); const current = item.sprint === professional?.sprint; return <article key={item.code} className={`${done ? "complete" : ""} ${current ? "current" : ""}`}><span>{done ? "✓" : item.sprint}</span><small>Sprint {item.sprint}</small><strong>{item.name}</strong>{current && <b>Atual</b>}</article>; })}</div></section>
+    </>;
+  };
+
   const overallProgress = allowedPeople.length
     ? Math.round(allowedPeople.reduce((sum, person) => sum + person.progress, 0) / allowedPeople.length)
     : 0;
@@ -1833,7 +2018,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
     p.name.toLowerCase().includes(search.toLowerCase())
   ), [allowedPeople, houseUnit, unit, search]);
 
-  const sprintTrainings = useMemo(() => trainingCatalog.filter((t) =>
+  const sprintTrainings = useMemo(() => [...trainingCatalog, ...behavioralTrainings].filter((t) =>
     t.sprint === selectedSprint &&
     (trainingTypeFilter === "Todos" || t.type === trainingTypeFilter) &&
     (t.name.toLowerCase().includes(trainingSearch.toLowerCase()) || t.code.toLowerCase().includes(trainingSearch.toLowerCase()))
@@ -1941,6 +2126,23 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
     } finally { setValidationBusy(false); }
   }
 
+  async function manageEvaluationReplacement(evaluationType: string, action: "request" | "approve") {
+    if (!selectedProfessionalId || !professionalProfile?.professional) return;
+    setValidationBusy(true);
+    try {
+      const response = await fetch("/api/evaluation-files", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        professionalId: selectedProfessionalId, sprint: professionalProfile.professional.sprint, evaluationType, action,
+      }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      const refreshed = await fetch(`/api/professional-profile?id=${encodeURIComponent(selectedProfessionalId)}&house=${house || "ALL"}`);
+      setProfessionalProfile(await refreshed.json());
+      setDashboardNotice(data.message);
+    } catch (error) {
+      setDashboardNotice(error instanceof Error ? error.message : "Não foi possível atualizar a solicitação de substituição.");
+    } finally { setValidationBusy(false); }
+  }
+
   async function advanceSprint() {
     if (!selectedProfessionalId || !professionalProfile?.professional) return;
     const currentSprint = professionalProfile.professional.sprint;
@@ -2027,7 +2229,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
       <section className="panel people-panel">
         <div className="panel-title"><div><h2>Acompanhamento dos profissionais</h2><p>Dados iniciais estruturados a partir da base enviada</p></div><div className="search">⌕ <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar profissional..." /></div></div>
         <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Unidade</th><th>Sprint atual</th><th>Progresso</th><th>Situação</th><th></th></tr></thead><tbody>
-          {filteredPeople.map((p) => <tr key={p.name}><td><span className="avatar">{p.name.split(" ").slice(0,2).map(n=>n[0]).join("")}</span><strong>{p.name}</strong></td><td>{p.unit}</td><td><span className="sprint-chip">Sprint {p.sprint}</span></td><td><div className="table-progress"><span className="bar"><i style={{width:`${p.progress}%`}} /></span><b>{p.progress}%</b></div></td><td><span className={`status ${p.status === "Atenção" ? "danger" : p.status === "No prazo" ? "success" : ""}`}>{p.status}</span></td><td><button className="row-action">•••</button></td></tr>)}
+          {filteredPeople.map((p) => <tr key={p.name}><td><span className="avatar">{p.name.split(" ").slice(0, 2).map(n => n[0]).join("")}</span><strong>{p.name}</strong></td><td>{p.unit}</td><td><span className="sprint-chip">Sprint {p.sprint}</span></td><td><div className="table-progress"><span className="bar"><i style={{ width: `${p.progress}%` }} /></span><b>{p.progress}%</b></div></td><td><span className={`status ${p.status === "Atenção" ? "danger" : p.status === "No prazo" ? "success" : ""}`}>{p.status}</span></td><td><button className="row-action">•••</button></td></tr>)}
         </tbody></table></div>
       </section>
     </>
@@ -2035,17 +2237,18 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
 
   const renderSprints = () => (
     <>
-      <div className="page-heading"><div><p className="eyebrow">Consulta da trilha técnica</p><h1>Treinamentos por Sprint</h1><p>Visualize os treinamentos CNHi, práticos e parceiros previstos em cada etapa do programa.</p></div><div className="heading-actions"><span className="database-badge">Base oficial · {TOTAL_CNHI_TRAININGS + TOTAL_PRACTICAL_TRAININGS + partnerTrainings.length} treinamentos</span></div></div>
-      <div className="sprint-tabs">{sprintMeta.map(s => <button className={selectedSprint===s.id?"active":""} onClick={()=>{ setSelectedSprint(s.id); if (s.id !== 3 && trainingTypeFilter === "Parceiro") setTrainingTypeFilter("Todos"); }} key={s.id}><span>{s.id}</span><div>Sprint {s.id}<small>{CNHI_TOTALS_BY_SPRINT[s.id] + PRACTICAL_TOTALS_BY_SPRINT[s.id] + (s.id === 3 ? partnerTrainings.length : 0)} treinamentos</small></div></button>)}</div>
+      <div className="page-heading"><div><p className="eyebrow">Consulta da trilha de desenvolvimento</p><h1>Treinamentos por Sprint</h1><p>Visualize os treinamentos CNHi, práticos, comportamentais e parceiros previstos em cada etapa do programa.</p></div><div className="heading-actions"><span className="database-badge">Base oficial · {TOTAL_CNHI_TRAININGS + TOTAL_PRACTICAL_TRAININGS + partnerTrainings.length + behavioralTrainings.length} treinamentos</span></div></div>
+      <div className="sprint-tabs">{sprintMeta.map(s => <button className={selectedSprint === s.id ? "active" : ""} onClick={() => { setSelectedSprint(s.id); if (s.id !== 3 && trainingTypeFilter === "Parceiro") setTrainingTypeFilter("Todos"); }} key={s.id}><span>{s.id}</span><div>Sprint {s.id}<small>{CNHI_TOTALS_BY_SPRINT[s.id] + PRACTICAL_TOTALS_BY_SPRINT[s.id] + (s.id === 3 ? partnerTrainings.length : 0) + 1} treinamentos</small></div></button>)}</div>
       <section className="panel training-panel">
-        <div className="training-head"><div><span className="large-sprint">{selectedSprint}</span><div><p>Sprint {selectedSprint}</p><h2>{sprintMeta[selectedSprint-1].label}</h2></div></div><div className="search">⌕ <input value={trainingSearch} onChange={(e)=>setTrainingSearch(e.target.value)} placeholder="Buscar treinamento ou código..." /></div></div>
+        <div className="training-head"><div><span className="large-sprint">{selectedSprint}</span><div><p>Sprint {selectedSprint}</p><h2>{sprintMeta[selectedSprint - 1].label}</h2></div></div><div className="search">⌕ <input value={trainingSearch} onChange={(e) => setTrainingSearch(e.target.value)} placeholder="Buscar treinamento ou código..." /></div></div>
         <div className="type-summary" aria-label="Filtrar treinamentos por tipo">
-          <button className={trainingTypeFilter === "Todos" ? "active" : ""} onClick={() => setTrainingTypeFilter("Todos")}>Todos<b>{CNHI_TOTALS_BY_SPRINT[selectedSprint] + PRACTICAL_TOTALS_BY_SPRINT[selectedSprint] + (selectedSprint === 3 ? partnerTrainings.length : 0)}</b></button>
+          <button className={trainingTypeFilter === "Todos" ? "active" : ""} onClick={() => setTrainingTypeFilter("Todos")}>Todos<b>{CNHI_TOTALS_BY_SPRINT[selectedSprint] + PRACTICAL_TOTALS_BY_SPRINT[selectedSprint] + (selectedSprint === 3 ? partnerTrainings.length : 0) + 1}</b></button>
           <button className={trainingTypeFilter === "CNHi" ? "active" : ""} onClick={() => setTrainingTypeFilter("CNHi")}><i />CNHi Academy<b>{CNHI_TOTALS_BY_SPRINT[selectedSprint]}</b></button>
           <button className={trainingTypeFilter === "Prático" ? "active" : ""} onClick={() => setTrainingTypeFilter("Prático")}><i className="prático" />Práticos<b>{PRACTICAL_TOTALS_BY_SPRINT[selectedSprint]}</b></button>
+          <button className={trainingTypeFilter === "Comportamental" ? "active" : ""} onClick={() => setTrainingTypeFilter("Comportamental")}><i className="comportamental" />Comportamental<b>1</b></button>
           {selectedSprint === 3 && <button className={trainingTypeFilter === "Parceiro" ? "active" : ""} onClick={() => setTrainingTypeFilter("Parceiro")}><i className="parceiro" />Parceiros<b>{partnerTrainings.length}</b></button>}
         </div>
-        <div className="training-list">{sprintTrainings.length ? sprintTrainings.map((t, index)=><article key={`${t.code}-${index}`}><span className={`training-type ${t.type.toLowerCase()}`}>{t.type === "Prático" ? "⚙" : t.type === "Parceiro" ? "◆" : "▶"}</span><div><strong>{t.name}</strong><p>{t.code}</p></div><span className="mode">{t.type === "Prático" ? "Prático · TT AG" : t.type === "Parceiro" ? "Parceiro · TT PA · Sprint 3" : "CNHi"}</span></article>) : <p className="training-empty">Nenhum treinamento encontrado neste filtro.</p>}</div>
+        <div className="training-list">{sprintTrainings.length ? sprintTrainings.map((t, index) => <article key={`${t.code}-${index}`}><span className={`training-type ${t.type.toLowerCase()}`}>{t.type === "Prático" ? "⚙" : t.type === "Parceiro" || t.type === "Comportamental" ? "◆" : "▶"}</span><div><strong>{t.name}</strong><p>{t.code}</p></div><span className="mode">{t.type === "Prático" ? "Prático · TT AG" : t.type === "Parceiro" ? "Parceiro · TT PA · Sprint 3" : t.type === "Comportamental" ? `Comportamental · Sprint ${t.sprint}` : "CNHi"}</span></article>) : <p className="training-empty">Nenhum treinamento encontrado neste filtro.</p>}</div>
       </section>
     </>
   );
@@ -2060,6 +2263,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
     const currentAcademyTrainings = currentTrainings.filter((training) => training.type === "CNHi");
     const currentPracticalTrainings = currentTrainings.filter((training) => training.type === "Prático");
     const currentPartnerTrainings = currentTrainings.filter((training) => training.type === "Parceiro");
+    const currentBehavioralTraining = behavioralTrainings.find((training) => training.sprint === selected?.sprint);
     const currentTotals = selected
       ? completedTotalsForSprint(approvedTrainingRows, selected.sprint)
       : { cnhi: 0, practical: 0, ttPa: 0 };
@@ -2085,6 +2289,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
       return { type, label: evaluationLabels[type], status: stored?.status || "PENDENTE", file: stored };
     });
     const approvedEvaluations = currentEvaluations.filter((item) => item.status === "OK").length;
+    const behavioralTrainingCompleted = currentBehavioralTraining ? approvedCodes.has(currentBehavioralTraining.code) : false;
     return (
       <>
         <div className="page-heading">
@@ -2124,20 +2329,6 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
                 </div>
                 <div className="profile-progress"><div><strong>Evolução acumulada da trilha</strong><span>{selected.progress}% concluído</span></div><span className="bar"><i style={{ width: `${selected.progress}%` }} /></span><small>Acumulado ponderado dos treinamentos confirmados na BASE CNHI e no TT AG.</small></div>
               </section>
-              <section className="panel evaluation-panel">
-                <div className="panel-title"><div><h2>Avaliações da Sprint {selected.sprint}</h2><p>Etapas obrigatórias para avançar · {approvedEvaluations} de 4 concluídas</p></div><span className={`count-chip ${approvedEvaluations === 4 ? "success" : ""}`}>{approvedEvaluations}/4</span></div>
-                <div className="evaluation-grid">
-                  {currentEvaluations.map((evaluation) => <article key={evaluation.type} className={evaluation.status === "OK" ? "complete" : ""}>
-                    <span>{evaluation.status === "OK" ? "✓" : evaluation.file?.filename ? "⇧" : "○"}</span><div><strong>{evaluation.label}</strong><small>{evaluation.status === "OK" ? "Documento recebido" : evaluation.file?.filename ? "Prova enviada · aguardando conferência" : "Pendente de envio"}</small></div>
-                    {evaluation.file?.filename && <a className="evaluation-file" href={`/api/evaluation-files?professionalId=${encodeURIComponent(selected.id)}&sprint=${selected.sprint}&evaluationType=${evaluation.type}`} target="_blank" rel="noreferrer" title={evaluation.file.filename}>Abrir: {evaluation.file.filename}</a>}
-                    {!assistantRh && <label className="evaluation-upload">{evaluation.file?.filename ? "Substituir prova" : "Anexar prova escaneada"}<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={validationBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) uploadEvaluationFile(evaluation.type, file); event.currentTarget.value = ""; }} /></label>}
-                    {assistantRh && evaluation.status !== "OK" && <button className="evaluation-check" disabled={validationBusy || !evaluation.file?.filename} title={!evaluation.file?.filename ? "A prova precisa ser anexada pelo Supervisor." : ""} onClick={() => confirmEvaluation(evaluation.type)}>Confirmar recebimento</button>}
-                  </article>)}
-                </div>
-                {approvedEvaluations < 4 && <div className="evaluation-gate">O avanço de Sprint é bloqueado somente pela documentação pendente. Treinamentos CNHi, práticos ou de parceiros pendentes continuam visíveis, mas não impedem o avanço.</div>}
-                {approvedEvaluations === 4 && selected.sprint < 6 && <div className="evaluation-gate"><strong>Apto para avançar.</strong> A documentação obrigatória está completa. {assistantRh ? <button className="admin-primary" disabled={validationBusy} onClick={advanceSprint}>{validationBusy ? "Processando..." : "Avançar para o Sprint seguinte"}</button> : "A confirmação deve ser feita pela Assistente de RH."}</div>}
-                {approvedEvaluations === 4 && selected.sprint === 6 && <div className="evaluation-gate"><strong>Documentação final completa.</strong> O profissional concluiu a etapa documental do último Sprint.</div>}
-              </section>
               <section className="profile-training-grid">
                 <article className="panel profile-training-card">
                   <div className="panel-title"><div><h2>CNHi Academy</h2><p>Treinamentos da sprint atual atualizados pela importação</p></div><span className={`count-chip ${completedCurrentAcademyTotal >= expectedCurrentTotals.cnhi ? "success" : ""}`}>{Math.min(completedCurrentAcademyTotal, expectedCurrentTotals.cnhi)}/{expectedCurrentTotals.cnhi}</span></div>
@@ -2167,6 +2358,40 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
                     })}
                   </div>
                 </article>}
+                <article className="panel profile-training-card">
+                  <div className="panel-title"><div><h2>Comportamental</h2><p>Desenvolvimento comportamental previsto para a sprint atual</p></div><span className={`count-chip ${behavioralTrainingCompleted ? "success" : ""}`}>{behavioralTrainingCompleted ? 1 : 0}/1</span></div>
+                  <div className="profile-training-list">
+                    {currentBehavioralTraining && <div><span className={behavioralTrainingCompleted ? "done-icon" : "pending-icon"}>{behavioralTrainingCompleted ? "✓" : "○"}</span><div><strong>{currentBehavioralTraining.name}</strong><small>{currentBehavioralTraining.code} · {behavioralTrainingCompleted ? "Realização validada pela Assistente de RH" : "Aguardando data e validação do treinamento"}</small></div></div>}
+                  </div>
+                </article>
+              </section>
+              <section className="panel evaluation-panel">
+                <div className="panel-title"><div><h2>Avaliações da Sprint {selected.sprint}</h2><p>Etapas obrigatórias para avançar · {approvedEvaluations} de 4 concluídas</p></div><span className={`count-chip ${approvedEvaluations === 4 ? "success" : ""}`}>{approvedEvaluations}/4</span></div>
+                <div className="evaluation-grid">
+                  {currentEvaluations.map((evaluation) => <article key={evaluation.type} className={evaluation.status === "OK" ? "complete" : ""}>
+                    <div className="evaluation-card-head">
+                      <span className="evaluation-status-icon">{evaluation.status === "OK" ? "✓" : evaluation.file?.filename ? "⇧" : "○"}</span>
+                      <div><strong>{evaluation.label}</strong><small>{evaluation.file?.replacement_status === "PENDING" ? "Substituição solicitada · aguardando autorização do RH" : evaluation.file?.replacement_status === "APPROVED" ? "Substituição autorizada · novo upload liberado" : evaluation.status === "OK" ? "Documento recebido" : evaluation.file?.filename ? "Aguardando conferência do RH" : "Documento ainda não enviado"}</small></div>
+                      <b className={`evaluation-status ${evaluation.status === "OK" ? "confirmed" : evaluation.file?.filename ? "review" : "pending"}`}>{evaluation.status === "OK" ? "Confirmado" : evaluation.file?.filename ? "Em análise" : "Pendente"}</b>
+                    </div>
+                    <div className={`evaluation-document ${evaluation.file?.filename ? "has-file" : ""}`}>
+                      <span>▤</span><div><small>Documento da avaliação</small><strong title={evaluation.file?.filename || undefined}>{evaluation.file?.filename || "Nenhum arquivo anexado"}</strong></div>
+                      {evaluation.file?.filename && <a className="evaluation-file" href={`/api/evaluation-files?professionalId=${encodeURIComponent(selected.id)}&sprint=${selected.sprint}&evaluationType=${evaluation.type}`} target="_blank" rel="noreferrer">Visualizar</a>}
+                    </div>
+                    <div className="evaluation-actions">
+                      {!assistantRh && !viewer && !evaluation.file?.filename && <label className="evaluation-upload"><span>⇧</span>Fazer upload do documento<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={validationBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) uploadEvaluationFile(evaluation.type, file); event.currentTarget.value = ""; }} /></label>}
+                      {!assistantRh && !viewer && evaluation.file?.filename && (!evaluation.file.replacement_status || evaluation.file.replacement_status === "COMPLETED") && <button className="evaluation-replacement-request" disabled={validationBusy} onClick={() => manageEvaluationReplacement(evaluation.type, "request")}>↻ Solicitar substituição</button>}
+                      {!assistantRh && !viewer && evaluation.file?.replacement_status === "PENDING" && <span className="evaluation-replacement-state pending">Aguardando autorização do RH</span>}
+                      {!assistantRh && !viewer && evaluation.file?.replacement_status === "APPROVED" && <label className="evaluation-upload approved"><span>⇧</span>Enviar novo documento<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={validationBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) uploadEvaluationFile(evaluation.type, file); event.currentTarget.value = ""; }} /></label>}
+                      {assistantRh && evaluation.file?.replacement_status === "PENDING" && <button className="evaluation-check replacement" disabled={validationBusy} onClick={() => manageEvaluationReplacement(evaluation.type, "approve")}>✓ Autorizar substituição</button>}
+                      {assistantRh && evaluation.status !== "OK" && <button className="evaluation-check" disabled={validationBusy || !evaluation.file?.filename} title={!evaluation.file?.filename ? "A prova precisa ser anexada pelo Supervisor." : ""} onClick={() => confirmEvaluation(evaluation.type)}>✓ Confirmar recebimento</button>}
+                      {(viewer || (assistantRh && evaluation.status === "OK" && evaluation.file?.replacement_status !== "PENDING")) && <span className="evaluation-readonly">{evaluation.status === "OK" ? "✓ Avaliação conferida" : "Somente visualização"}</span>}
+                    </div>
+                  </article>)}
+                </div>
+                {approvedEvaluations < 4 && <div className="evaluation-gate">O avanço de Sprint é bloqueado somente pela documentação pendente. Treinamentos CNHi, práticos, comportamentais ou de parceiros pendentes continuam visíveis, mas não impedem o avanço.</div>}
+                {approvedEvaluations === 4 && selected.sprint < 6 && <div className="evaluation-gate"><strong>Apto para avançar.</strong> A documentação obrigatória está completa. {assistantRh ? <button className="admin-primary" disabled={validationBusy} onClick={advanceSprint}>{validationBusy ? "Processando..." : "Avançar para o Sprint seguinte"}</button> : "A confirmação deve ser feita pela Assistente de RH."}</div>}
+                {approvedEvaluations === 4 && selected.sprint === 6 && <div className="evaluation-gate"><strong>Documentação final completa.</strong> O profissional concluiu a etapa documental do último Sprint.</div>}
               </section>
               <section className="panel sprint-history-panel">
                 <div className="panel-title"><div><h2>Histórico de Sprints</h2><p>Registros preservados a partir de 11/08/2026, gerados no avanço de cada profissional.</p></div><span className="database-badge">{professionalProfile?.sprintHistory?.length || 0} registros</span></div>
@@ -2175,7 +2400,8 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
                     <span className="sprint-history-number">{entry.previous_sprint}</span>
                     <div><strong>Sprint {entry.previous_sprint} · {sprintMeta[entry.previous_sprint - 1]?.label}</strong><small>Concluído em {new Date(entry.advanced_at).toLocaleString("pt-BR")} · Avanço realizado por {entry.advanced_by}</small></div>
                     <div className="sprint-history-totals"><span><b>{entry.snapshot.totals.trainingsCompleted}</b> treinamentos</span><span><b>{entry.snapshot.totals.evaluationsCompleted}/4</b> avaliações</span><span><b>{entry.snapshot.totals.practicalValidations}</b> validações práticas</span></div>
-                    <details className="sprint-history-details"><summary>Ver detalhes preservados do Sprint</summary><div>
+                    <details className="sprint-history-details"><summary>{entry.snapshot.preservedFromSourcePortal ? "Ver registro preservado do portal anterior" : "Ver detalhes preservados do Sprint"}</summary><div>
+                      {entry.snapshot.preservedFromSourcePortal && <section className="legacy-history-note"><h4>Histórico preservado</h4><small>Este avanço veio do portal anterior sem o detalhamento individual de treinamentos e avaliações. O registro original foi mantido sem alterações.</small></section>}
                       <section><h4>Treinamentos concluídos</h4>{entry.snapshot.trainings.length ? entry.snapshot.trainings.map((item) => { const training = trainingCatalog.find((catalogItem) => catalogItem.code === item.training_code); return <p key={item.training_code}><b>✓</b><span><strong>{training?.name || item.training_code}</strong><small>{item.training_code}{item.completed_at ? ` · ${new Date(item.completed_at).toLocaleDateString("pt-BR")}` : ""}</small></span></p>; }) : <small>Nenhum treinamento concluído registrado.</small>}</section>
                       <section><h4>Avaliações</h4>{entry.snapshot.evaluations.map((item) => <p key={item.evaluation_type}><b>{item.status === "OK" ? "✓" : "○"}</b><span>{evaluationLabels[item.evaluation_type] || item.evaluation_type}</span></p>)}</section>
                     </div></details>
@@ -2207,7 +2433,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
         <section className="validation-layout">
           <aside className="panel professional-directory">
             <div className="directory-head"><h2>Escolha o profissional</h2><div className="search">⌕ <input value={profileSearch} onChange={(event) => setProfileSearch(event.target.value)} placeholder="Digite o nome..." /></div></div>
-            <div className="directory-list">{profilePeople.map((person) => <button key={person.id} className={selectedProfessionalId === person.id ? "active" : ""} onClick={() => setSelectedProfessionalId(person.id)}><span className="profile-avatar">{person.name.split(" ").slice(0,2).map((part)=>part[0]).join("")}</span><span><strong>{person.name}</strong><small>{person.unit} · Sprint {person.sprint}</small></span><b>›</b></button>)}</div>
+            <div className="directory-list">{profilePeople.map((person) => <button key={person.id} className={selectedProfessionalId === person.id ? "active" : ""} onClick={() => setSelectedProfessionalId(person.id)}><span className="profile-avatar">{person.name.split(" ").slice(0, 2).map((part) => part[0]).join("")}</span><span><strong>{person.name}</strong><small>{person.unit} · Sprint {person.sprint}</small></span><b>›</b></button>)}</div>
           </aside>
           <section className="panel validation-panel">
             <div className="panel-title"><div><h2>{selected?.name || "Selecione um profissional"}</h2><p>{selected ? `Validações da Sprint ${selected.sprint}` : "Escolha um nome para iniciar"}</p></div></div>
@@ -2311,7 +2537,7 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
     };
     return (
       <>
-        <div className="page-heading">
+        <div className="page-heading schedule-page-heading">
           <div><p className="eyebrow">Planejamento do Sprint atual {house ? `· ${house}` : ""}</p><h1>Cronograma de treinamentos</h1><p>Selecione o profissional, confira o Sprint disponível e programe somente as atividades dele.</p></div>
           <div className="heading-actions schedule-heading-actions"><label className="filter-label">Profissional<select value={schedulePersonFilter} onChange={(event) => { setSchedulePersonFilter(event.target.value); setBulkDates({}); }}><option value="">{house ? "Selecione um profissional" : "Todos os profissionais"}</option>{!house && <option value="ALL">Todos os profissionais</option>}{allowedPeople.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label><label className="date-selector"><span>Período do cronograma</span><input className="month-input" type="month" value={scheduleMonth} onChange={(event) => setScheduleMonth(event.target.value)} /></label><span className="database-badge">{selectedSchedulePerson ? `Sprint disponível: ${selectedSchedulePerson.sprint}` : house ? "Selecione para visualizar o Sprint" : houseUnit || "Todas as unidades"}</span></div>
         </div>
@@ -2333,16 +2559,16 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
             <small>{completedInMonth.length} de {programmedInMonth.length} realizadas</small>
           </div>
         </section>
-        {assistantRh ? <section className="panel schedule-form-panel">
+        {assistantRh || viewer ? <section className="panel schedule-form-panel">
           <div className="panel-title"><div><h2>Cronogramas das casas</h2><p>A Assistente de RH acompanha as datas definidas por Ananindeua, Paragominas, Santarém e Tailândia.</p></div><span className="database-badge">Somente visualização</span></div>
           <p className="schedule-lock-note">A criação do cronograma é responsabilidade do acesso da respectiva casa.</p>
         </section> : house ? <section className="panel schedule-form-panel">
           <div className="panel-title"><div><h2>Montar cronograma em lote</h2><p>Informe as datas diretamente na lista abaixo e salve todas as atividades de uma vez.</p></div><span className="database-badge">Sprint atual · lançamento simultâneo</span></div>
           {!selectedSchedulePerson ? <div className="schedule-empty">Selecione um profissional acima para visualizar o Sprint e montar o cronograma individual.</div> : <>
-          <div className="individual-schedule-summary"><strong>{selectedSchedulePerson.name}</strong><span>Sprint {selectedSchedulePerson.sprint}</span><small>{scheduleItems.filter((item) => item.professionalId === selectedSchedulePerson.id && !item.completed && !item.plannedDate).length} atividade(s) pendente(s) para programar</small></div>
-          <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Treinamento pendente</th><th>Data prevista</th></tr></thead><tbody>
-            {scheduleItems.filter((item) => !item.completed && !item.plannedDate && onboardingReady.get(item.professionalId) !== false && item.professionalId === schedulePersonFilter).map((item) => <tr key={`bulk-${item.professionalId}-${item.code}`}><td><strong>{item.professional}</strong><small className="table-subtitle">Sprint disponível: {item.sprint}</small></td><td>{item.training}<small className="table-subtitle">{item.code}</small></td><td><input type="date" value={bulkDates[`${item.professionalId}::${item.code}`] || ""} onChange={(e) => setBulkDates((current) => ({ ...current, [`${item.professionalId}::${item.code}`]: e.target.value }))} /></td></tr>)}
-          </tbody></table></div></>}
+            <div className="individual-schedule-summary"><strong>{selectedSchedulePerson.name}</strong><span>Sprint {selectedSchedulePerson.sprint}</span><small>{scheduleItems.filter((item) => item.professionalId === selectedSchedulePerson.id && !item.completed && !item.plannedDate).length} atividade(s) pendente(s) para programar</small></div>
+            <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Treinamento pendente</th><th>Data prevista</th></tr></thead><tbody>
+              {scheduleItems.filter((item) => !item.completed && !item.plannedDate && onboardingReady.get(item.professionalId) !== false && item.professionalId === schedulePersonFilter).map((item) => <tr key={`bulk-${item.professionalId}-${item.code}`}><td><strong>{item.professional}</strong><small className="table-subtitle">Sprint disponível: {item.sprint}</small></td><td>{item.training}<small className="table-subtitle">{item.code}</small></td><td><input type="date" value={bulkDates[`${item.professionalId}::${item.code}`] || ""} onChange={(e) => setBulkDates((current) => ({ ...current, [`${item.professionalId}::${item.code}`]: e.target.value }))} /></td></tr>)}
+            </tbody></table></div></>}
           {onboarding.some((item) => item.tna_status !== "REGULARIZADO" || item.term_status !== "REGULARIZADO") && <p className="schedule-lock-note">Novos profissionais com TNA ou Termo pendente não aparecem para lançamento até a regularização no Onboarding.</p>}
           <div className="import-actions"><button className="admin-primary" disabled={scheduleBusy || !selectedSchedulePerson || !Object.values(bulkDates).some(Boolean)} onClick={saveBulkSchedule}>{scheduleBusy ? "Salvando..." : "Salvar cronograma do profissional"}</button></div>
         </section> : null}
@@ -2362,18 +2588,18 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
             </div>
           </div>
           {scheduleLoading ? <div className="schedule-empty">Carregando pendências da unidade...</div> :
-          <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Sprint</th><th>Treinamento pendente</th><th>Tipo</th><th>Data programada</th><th>Situação</th><th></th></tr></thead><tbody>
-            {visibleItems.map((item) => <tr key={`${item.professionalId}-${item.code}`}>
-              <td><span className="avatar">{item.professional.split(" ").slice(0, 2).map((part) => part[0]).join("")}</span><strong>{item.professional}</strong><small className="table-subtitle">{item.unit}</small></td>
-              <td><span className="sprint-chip">Sprint {item.sprint}</span></td>
-              <td><strong>{item.training}</strong><small className="table-subtitle">{item.code}</small></td>
-              <td><span className={`training-kind ${item.type === "Prático" ? "practical" : ""}`}>{item.type}</span></td>
-              <td>{item.plannedDate && house ? <div className="schedule-edit"><input type="date" value={scheduleEditDates[item.scheduleId || ""] ?? item.plannedDate} onChange={(e) => item.scheduleId && setScheduleEditDates((current) => ({ ...current, [item.scheduleId!]: e.target.value }))} /><button className="outline-button" disabled={scheduleBusy || !item.scheduleId || !scheduleEditDates[item.scheduleId]} onClick={() => editSchedule(item)}>Salvar edição</button></div> : item.plannedDate ? new Date(`${item.plannedDate}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</td>
-              <td><span className={`status ${statusFor(item) === "Concluída" || statusFor(item) === "No prazo" ? "success" : "danger"}`}>{statusFor(item)}</span>{item.updatedBy && <small className="table-subtitle">por {item.updatedBy}</small>}</td>
-              <td>{item.plannedDate && !house ? <span className="schedule-locked" title="Cronograma somente para visualização">🔒</span> : null}</td>
-            </tr>)}
-            {!visibleItems.length && <tr><td colSpan={7}><div className="schedule-empty">Nenhum treinamento pendente encontrado para este filtro.</div></td></tr>}
-          </tbody></table></div>}
+            <div className="table-wrap"><table><thead><tr><th>Profissional</th><th>Sprint</th><th>Treinamento pendente</th><th>Tipo</th><th>Data programada</th><th>Situação</th><th></th></tr></thead><tbody>
+              {visibleItems.map((item) => <tr key={`${item.professionalId}-${item.code}`}>
+                <td><span className="avatar">{item.professional.split(" ").slice(0, 2).map((part) => part[0]).join("")}</span><strong>{item.professional}</strong><small className="table-subtitle">{item.unit}</small></td>
+                <td><span className="sprint-chip">Sprint {item.sprint}</span></td>
+                <td><strong>{item.training}</strong><small className="table-subtitle">{item.code}</small></td>
+                <td><span className={`training-kind ${item.type === "Prático" ? "practical" : ""}`}>{item.type}</span></td>
+                <td>{item.plannedDate && house && !viewer ? <div className="schedule-edit"><input type="date" value={scheduleEditDates[item.scheduleId || ""] ?? item.plannedDate} onChange={(e) => item.scheduleId && setScheduleEditDates((current) => ({ ...current, [item.scheduleId!]: e.target.value }))} /><button className="outline-button" disabled={scheduleBusy || !item.scheduleId || !scheduleEditDates[item.scheduleId]} onClick={() => editSchedule(item)}>Salvar edição</button></div> : item.plannedDate ? new Date(`${item.plannedDate}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</td>
+                <td><span className={`status ${statusFor(item) === "Concluída" || statusFor(item) === "No prazo" ? "success" : "danger"}`}>{statusFor(item)}</span>{item.updatedBy && <small className="table-subtitle">por {item.updatedBy}</small>}</td>
+                <td>{item.plannedDate && !house ? <span className="schedule-locked" title="Cronograma somente para visualização">🔒</span> : null}</td>
+              </tr>)}
+              {!visibleItems.length && <tr><td colSpan={7}><div className="schedule-empty">Nenhum treinamento pendente encontrado para este filtro.</div></td></tr>}
+            </tbody></table></div>}
         </section>
         <section className="panel schedule-history-panel">
           <div className="panel-title"><div><h2>Histórico do cronograma</h2><p>Consulta dos registros realizados pelas casas.</p></div><span className="database-badge">Somente visualização · {scheduleHistory.length} registros</span></div>
@@ -2394,18 +2620,20 @@ function Dashboard({ onLogout, house, assistantRh = false }: { onLogout: () => v
       <aside>
         <LogoMark compact />
         <nav>
-          {(assistantRh
-            ? [["Visão geral", "⌂"], ["Treinamentos", "◫"], ["Onboarding", "◎"], ["Profissionais", "♟"], ["Cronograma", "▦"], ["Avaliação", "★"], ["Atualização CNHi", "⇧"], ["Relatórios", "▥"]]
+          {(viewer
+            ? [["Visão geral", "⌂"], ["Treinamentos", "◫"], ["Onboarding", "◎"], ["Profissionais", "♟"], ["Cronograma", "▦"], ["Avaliação", "★"], ["Relatórios", "▥"]]
+            : assistantRh
+            ? [["Visão geral", "⌂"], ["Treinamentos", "◫"], ["Onboarding", "◎"], ["Profissionais", "♟"], ["Cronograma", "▦"], ["Comportamental", "◆"], ["Avaliação", "★"], ["Atualização CNHi", "⇧"], ["Relatórios", "▥"]]
             : [["Visão geral", "⌂"], ["Treinamentos", "◫"], ["Onboarding", "◎"], ["Profissionais", "♟"], ["Cronograma", "▦"], ["Avaliação", "★"], ["Validações práticas", "⇧"], ["Relatórios", "▥"]]
-          ).map(([item, icon]) => <button key={item} className={active===item?"active":""} onClick={()=>setActive(item)}><span>{icon}</span>{item}</button>)}
+          ).map(([item, icon]) => <button key={item} className={active === item ? "active" : ""} onClick={() => setActive(item)}><span>{icon}</span>{item}</button>)}
         </nav>
-        <div className="sidebar-bottom"><button className={active === "Configurações" ? "active" : ""} onClick={() => setActive("Configurações")}><span>⚙</span>Configurações</button><div className="support-card"><span>?</span><strong>Precisa de ajuda?</strong><p>Consulte o guia do programa.</p><button onClick={() => setActive("Guia")}>Ver guia</button></div></div>
+        <div className="sidebar-bottom"><button className={active === "Configurações" ? "active" : ""} onClick={() => setActive("Configurações")}><span>⚙</span>Configurações</button><div className="support-card"><span>?</span><strong>Precisa de ajuda?</strong><p>Consulte o guia do programa.</p><button onClick={() => setActive("Guia")}>Ver guia</button></div><div className="portal-version">Portal Chave do Saber · v{PORTAL_VERSION}</div></div>
       </aside>
       <section className="workspace">
-        <header><div className="mobile-brand"><LogoMark compact /></div><p>Atualizações do programa em tempo real</p><div className="header-actions"><div className="notification-center"><button className="notification-bell" aria-label={`Notificações: ${notifications.filter((item) => !item.is_read).length} não lidas`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>🔔{notifications.some((item) => !item.is_read) && <b>{Math.min(9, notifications.filter((item) => !item.is_read).length)}{notifications.filter((item) => !item.is_read).length > 9 ? "+" : ""}</b>}</button>{notificationsOpen && <div className="notification-popover"><div className="notification-head"><div><strong>Notificações</strong><small>{notifications.filter((item) => !item.is_read).length} não lidas</small></div><button onClick={readAllNotifications} disabled={!notifications.some((item) => !item.is_read)}>Marcar todas como lidas</button></div><div className="notification-list">{notifications.map((item) => <button key={item.id} className={item.is_read ? "read" : "unread"} onClick={() => readNotification(item)}><span className="notification-symbol">{item.target_module === "Cronograma" ? "▦" : item.title.includes("Sprint") ? "→" : "✓"}</span><div><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleString("pt-BR")} · {item.actor}</small></div>{!item.is_read && <i />}</button>)}{!notifications.length && <div className="notification-empty"><span>✓</span><strong>Tudo em dia</strong><p>Não há novas movimentações para o seu perfil.</p></div>}</div></div>}</div><div className="profile"><span>{assistantRh ? "RH" : house || "RS"}</span><div><strong>{assistantRh ? "Assistente de RH" : houseUnit || "Rennan Silva"}</strong><small>{assistantRh ? "Acompanhamento e avaliações" : house ? `Acesso da casa ${house}` : "Supervisor de Serviços"}</small></div><button onClick={onLogout} title="Sair">⌄</button></div></div></header>
+        <header><div className="mobile-brand"><LogoMark compact /></div><p>Atualizações do programa em tempo real</p><div className="header-actions"><div className="notification-center"><button className="notification-bell" aria-label={`Notificações: ${notifications.filter((item) => !item.is_read).length} não lidas`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>🔔{notifications.some((item) => !item.is_read) && <b>{Math.min(9, notifications.filter((item) => !item.is_read).length)}{notifications.filter((item) => !item.is_read).length > 9 ? "+" : ""}</b>}</button>{notificationsOpen && <div className="notification-popover"><div className="notification-head"><div><strong>Notificações</strong><small>{notifications.filter((item) => !item.is_read).length} não lidas</small></div><button onClick={readAllNotifications} disabled={!notifications.some((item) => !item.is_read)}>Marcar todas como lidas</button></div><div className="notification-list">{notifications.map((item) => <button key={item.id} className={item.is_read ? "read" : "unread"} onClick={() => readNotification(item)}><span className="notification-symbol">{item.target_module === "Cronograma" ? "▦" : item.title.includes("Sprint") ? "→" : "✓"}</span><div><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleString("pt-BR")} · {item.actor}</small></div>{!item.is_read && <i />}</button>)}{!notifications.length && <div className="notification-empty"><span>✓</span><strong>Tudo em dia</strong><p>Não há novas movimentações para o seu perfil.</p></div>}</div></div>}</div><div className="profile"><span>{assistantRh ? "RH" : viewer ? "V" : house || "RS"}</span><div><strong>{assistantRh ? "Assistente de RH" : viewer ? "Visualizador" : houseUnit || "Rennan Silva"}</strong><small>{assistantRh ? "Acompanhamento e avaliações" : viewer ? `Somente leitura · ${house}` : house ? `Acesso da casa ${house}` : "Supervisor de Serviços"}</small></div><button onClick={onLogout} title="Sair">⌄</button></div></div></header>
         <div className="page-content">
           {dashboardNotice && <div className="notice"><span>✓</span>{dashboardNotice}<button onClick={() => setDashboardNotice("")}>×</button></div>}
-          {active === "Treinamentos" ? renderSprints() : active === "Visão geral" ? renderOverview() : active === "Profissionais" ? renderProfessionals() : active === "Onboarding" ? renderOnboarding() : active === "Cronograma" ? renderSchedule() : active === "Avaliação" ? renderAssessments() : active === "Atualização CNHi" && assistantRh ? renderRhImport() : active === "Validações práticas" ? renderPracticalValidations() : active === "Relatórios" || active === "Configurações" || active === "Guia" ? <PortalModule module={active} scope={assistantRh ? "Assistente de RH · Todas as casas" : houseUnit ? `${houseUnit} · ${house}` : "Supervisor · Todas as casas"} house={house} /> : <section className="empty-state"><span>◫</span><h1>{active}</h1><p>Este módulo será desenvolvido na próxima etapa do portal.</p><button onClick={()=>setActive("Visão geral")} className="primary-button">Voltar à visão geral</button></section>}
+          {active === "Treinamentos" ? renderSprints() : active === "Visão geral" ? renderOverview() : active === "Profissionais" ? renderProfessionals() : active === "Onboarding" ? renderOnboarding() : active === "Cronograma" ? renderSchedule() : active === "Avaliação" ? renderAssessments() : active === "Comportamental" && assistantRh ? renderBehavioral() : active === "Atualização CNHi" && assistantRh ? renderRhImport() : active === "Validações práticas" && !viewer ? renderPracticalValidations() : active === "Relatórios" || active === "Configurações" || active === "Guia" ? <PortalModule module={active} scope={assistantRh ? "Assistente de RH · Todas as casas" : viewer ? `Visualizador · ${houseUnit}` : houseUnit ? `${houseUnit} · ${house}` : "Supervisor · Todas as casas"} house={house} /> : <section className="empty-state"><span>◫</span><h1>{active}</h1><p>Este módulo será desenvolvido na próxima etapa do portal.</p><button onClick={() => setActive("Visão geral")} className="primary-button">Voltar à visão geral</button></section>}
         </div>
       </section>
       {validationTarget && <div className="modal-backdrop"><div className="modal"><div className="modal-head"><div><p>Validação do supervisor</p><h2>{validationTarget.name}</h2></div><button onClick={() => setValidationTarget(null)}>×</button></div><form onSubmit={validatePracticalTraining}>
@@ -2424,5 +2652,6 @@ export default function Home() {
   if (role === "supervisor") return <Dashboard onLogout={() => setRole(null)} />;
   if (role === "rh") return <Dashboard assistantRh onLogout={() => setRole(null)} />;
   if (role === "ANA" || role === "PGM" || role === "STM" || role === "TAI") return <Dashboard house={role} onLogout={() => setRole(null)} />;
+  if (role?.startsWith("viewer-")) return <Dashboard viewer house={role.slice(7) as HouseAccess} onLogout={() => setRole(null)} />;
   return <Login onLogin={setRole} />;
 }

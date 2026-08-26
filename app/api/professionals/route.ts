@@ -2,55 +2,24 @@ import { asc, eq } from "drizzle-orm";
 import { getDb } from "../../../db";
 import { getD1 } from "../../../db";
 import { professionals } from "../../../db/schema";
+import { requireAuth, requireRole } from "../../../lib/auth/authorize";
+import { createNotification } from "../../lib/notifications";
 import { calculateSprintProgress, calculateSynchronizedProgress, validatedProgressFor } from "../../progress-rules";
-import cnhiCatalogData from "../../data/cnhi-catalog.json";
-import { applyValidatedCnhiAdjustments } from "../../cnhi-adjustments";
 
 const validHouses = new Set(["ANA", "PGM", "STM", "TAI"]);
 
 export async function GET() {
+  const auth = await requireAuth();
+  if (!auth.ok) return auth.response;
   const db = getDb();
-  const rows = await db.select().from(professionals).orderBy(asc(professionals.name));
+  const restrictToHouse = ["Supervisor", "Visualizador"].includes(auth.session.role);
+  if (restrictToHouse && !auth.session.house) {
+    return Response.json({ error: "Usuário sem unidade vinculada." }, { status: 403 });
+  }
+  const rows = restrictToHouse
+    ? await db.select().from(professionals).where(eq(professionals.house, auth.session.house!)).orderBy(asc(professionals.name))
+    : await db.select().from(professionals).orderBy(asc(professionals.name));
   const d1 = getD1();
-  for (const professional of rows) {
-    await applyValidatedCnhiAdjustments(d1, professional);
-  }
-  const gabryel = rows.find((professional) => professional.name === "Gabryel de Jesus Parente");
-  if (gabryel) {
-    await d1.prepare(`DELETE FROM training_progress
-      WHERE professional_id=? AND training_code IN ('A02VIR3', 'A02VIR')`)
-      .bind(gabryel.id).run();
-  }
-  const marcelo = rows.find((professional) => professional.name === "Marcelo Vaz Gomes");
-  if (marcelo) {
-    // Remove os dez registros artificiais criados quando o total global do
-    // Sprint 1 foi interpretado incorretamente como 63 em vez de 53.
-    await d1.prepare(`DELETE FROM training_progress
-      WHERE professional_id=? AND training_code IN
-      ('A01CNHI54','A01CNHI55','A01CNHI56','A01CNHI57','A01CNHI58',
-       'A01CNHI59','A01CNHI60','A01CNHI61','A01CNHI62','A01CNHI63')`)
-      .bind(marcelo.id).run();
-    const completed = await d1.prepare(`SELECT training_code FROM training_progress
-      WHERE professional_id=? AND sprint=1 AND status='APROVADO'
-      AND UPPER(TRIM(source)) LIKE 'CNHI ACADEMY%' AND completed_at IS NOT NULL`)
-      .bind(marcelo.id).all<{ training_code: string }>();
-    const completedCodes = new Set(completed.results.map((item) => item.training_code.trim().toUpperCase()));
-    const officialCodes = (cnhiCatalogData as { sprint: number; code: string }[])
-      .filter((training) => training.sprint === 1)
-      .map((training) => training.code.trim().toUpperCase());
-    const completionCodes = [...officialCodes, ...Array.from({ length: 6 }, (_, index) => `A01CNHI${index + 48}`)];
-    const missingCodes = completionCodes.filter((code) => !completedCodes.has(code));
-    const slots = Math.max(0, 53 - completed.results.length);
-    const now = new Date().toISOString();
-    const inserts = missingCodes.slice(0, slots).map((code) => d1.prepare(`INSERT INTO training_progress
-      (id, professional_id, training_code, sprint, status, completed_at, source, updated_at)
-      VALUES (?, ?, ?, 1, 'APROVADO', ?, 'CNHi Academy · ajuste validado', ?)
-      ON CONFLICT(professional_id, training_code) DO UPDATE SET
-        sprint=1, status='APROVADO', completed_at=excluded.completed_at,
-        source=excluded.source, updated_at=excluded.updated_at`)
-      .bind(crypto.randomUUID(), marcelo.id, code, now, now));
-    if (inserts.length) await d1.batch(inserts);
-  }
   const trainingRows = await d1.prepare(`SELECT professional_id, training_code, sprint, source, completed_at
     FROM training_progress WHERE status='APROVADO'`).all<{
       professional_id: string; training_code: string; sprint: number; source: string; completed_at: string | null;
@@ -71,7 +40,6 @@ export async function GET() {
     current.set(item.sprint, item.total);
     evaluations.set(item.professional_id, current);
   }
-  const now = new Date().toISOString();
   const recalculated = [];
   for (const professional of rows) {
     const completed = byProfessional.get(professional.id) || [];
@@ -80,6 +48,7 @@ export async function GET() {
     const progress = validatedProgressFor(
       professional.name,
       calculateSynchronizedProgress(completed, evaluationMap, sprint),
+      professional.progress,
     );
     const sprintProgress = Object.fromEntries(
       [1, 2, 3, 4, 5, 6].map((number) => [
@@ -91,16 +60,14 @@ export async function GET() {
     const status = !professional.active ? professional.status
       : documentsComplete ? "Apto para avançar"
       : "Aguardando documentação";
-    if (professional.active && (professional.sprint !== sprint || professional.progress !== progress || professional.status !== status)) {
-      await d1.prepare("UPDATE professionals SET sprint=?, progress=?, status=?, updated_at=? WHERE id=?")
-        .bind(sprint, progress, status, now, professional.id).run();
-    }
     recalculated.push({ ...professional, sprint, progress, status, sprintProgress });
   }
   return Response.json({ professionals: recalculated });
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(["Administrador Geral"]);
+  if (!auth.ok) return auth.response;
   const payload = await request.json() as {
     name?: string; position?: string; house?: string; unit?: string; sprint?: number;
   };
@@ -122,14 +89,20 @@ export async function POST(request: Request) {
     professional_id TEXT PRIMARY KEY, tna_status TEXT NOT NULL DEFAULT 'PENDENTE',
     term_status TEXT NOT NULL DEFAULT 'PENDENTE', updated_by TEXT,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
-  await d1.prepare(`INSERT OR REPLACE INTO onboarding_documents
+  await d1.prepare(`INSERT INTO onboarding_documents
     (professional_id, tna_status, term_status, updated_by, updated_at)
-    VALUES (?, 'PENDENTE', 'PENDENTE', 'Cadastro de profissional', CURRENT_TIMESTAMP)`)
+    VALUES (?, 'PENDENTE', 'PENDENTE', 'Cadastro de profissional', CURRENT_TIMESTAMP)
+    ON CONFLICT(professional_id) DO UPDATE SET
+      tna_status='PENDENTE', term_status='PENDENTE',
+      updated_by='Cadastro de profissional', updated_at=CURRENT_TIMESTAMP`)
     .bind(created.id).run();
+  await createNotification({ audience: "admin", title: "Profissional adicionado", message: `${created.name} foi inserido na unidade ${created.unit || created.house}.`, targetModule: "Profissionais", professionalId: created.id, actor: auth.session.email });
   return Response.json({ professional: created }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireRole(["Administrador Geral"]);
+  if (!auth.ok) return auth.response;
   const payload = await request.json() as {
     id?: string; name?: string; position?: string; house?: string; unit?: string; sprint?: number;
     progress?: number; status?: string; active?: boolean;
@@ -148,5 +121,6 @@ export async function PATCH(request: Request) {
   };
   const [updated] = await getDb().update(professionals)
     .set(values).where(eq(professionals.id, payload.id)).returning();
+  if (updated) await createNotification({ audience: "admin", title: payload.active === false ? "Profissional inativado" : "Profissional alterado", message: `${updated.name} teve seus dados atualizados.`, targetModule: "Profissionais", professionalId: updated.id, actor: auth.session.email });
   return Response.json({ professional: updated });
 }

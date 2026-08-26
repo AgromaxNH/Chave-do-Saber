@@ -1,108 +1,76 @@
-# vinext-starter
+# Chave do Saber - versão Node.js + PostgreSQL
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+Esta versão mantém o frontend Next.js e as regras de negócio/API existentes, removendo a dependência de Cloudflare Worker, D1, R2, Vinext, Vite e scripts Linux de build.
 
-## Prerequisites
+## Arquitetura
 
-- Node.js `>=22.13.0`
-- Linux with `flock`, `curl`, and GNU `timeout`
+- Frontend e rotas de API: Next.js 16 / Node.js 22
+- Banco: PostgreSQL 17
+- ORM: Drizzle ORM
+- Arquivos de avaliações: filesystem persistente em `STORAGE_DIR`
+- Desenvolvimento: Windows, Linux ou macOS
 
-## Sites Lifecycle
+## Rodar localmente com PostgreSQL instalado
 
-The Sites lifecycle CLI runs the locked dependency install before returning this checkout. Edit the source under `app/`, then checkpoint when a coherent milestone is ready to inspect or share. The remote Sites builder runs `npm run build` against the pushed commit. Do not repeat install or build as a normal pre-checkpoint step.
+1. Copie `.env.example` para `.env.local` e ajuste `DATABASE_URL`.
+2. Instale as dependências:
 
-This starter does not use `wrangler.jsonc`.
-
-`install:ci` is intentionally a single, non-retrying `npm ci`. It refuses a concurrent install for the same project, consumes a matching image-seeded npm cache with `--prefer-offline` while retaining registry fallback for a missing cache object, otherwise downloads and verifies the complete vinext tarball recorded in `package-lock.json`, limits npm to one socket, and terminates a stalled install. `build` applies a short timeout and then validates the Sites artifact. These helpers target Linux and use GNU `timeout`; they are not native macOS scripts.
-
-Scripts that need writable project-scoped home, npm, XDG, and temporary paths use `scripts/sites-env.sh`. The `dev` and `start` scripts honor the caller's runtime environment and keep Wrangler logs inside the checkout. The generated `.sites-runtime/` directory is disposable and ignored by Git.
-
-## Included Shape
-
-- edit site code under `app/`
-- `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/index.ts` reads the D1 binding from the Cloudflare Worker environment
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
-
-## Workspace Auth Headers
-
-OpenAI workspace sites can read the current user's email from
-`oai-authenticated-user-email`.
-
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
+```bash
+npm install
 ```
 
-## Optional Dispatch-Owned ChatGPT Sign-In
+3. Crie/atualize as tabelas principais:
 
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
+```bash
+npm run db:push
+```
 
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
+4. Inicie:
 
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
+```bash
+npm run dev
+```
 
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
+Acesse `http://localhost:3000`.
 
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
+As tabelas auxiliares (notificações, onboarding e registros de avaliação) continuam sendo criadas pela própria aplicação na primeira utilização, preservando o comportamento do código original.
 
-## Diagnostic Commands
+## Rodar com Docker
 
-- `npm run install:ci`: perform the one bounded lockfile install
-- `npm run dev`: start the Vite/Vinext development server
-- `npm run build`: build and validate the deployable Sites artifact
-- `npm run start`: start the built Vinext application
-- `npm test`: build, validate, and verify the rendered development-preview metadata
-- `npm run validate:artifact`: recheck an existing artifact's manifest and ESM `default.fetch` export
-- `npm run db:generate`: generate Drizzle migrations after schema changes
+Primeiro suba somente o banco:
 
-Use build and validation commands for targeted diagnosis after a remote failure, not as part of the normal checkpoint path.
+```bash
+docker compose up -d postgres
+```
 
-The timeout defaults can be overridden for a controlled canary with `SITES_INSTALL_TIMEOUT`, `SITES_INSTALL_KILL_AFTER`, `SITES_BUILD_TIMEOUT`, and `SITES_BUILD_KILL_AFTER`. A timeout fails the command; the helpers never retry an unchanged install or build.
+Crie `.env.local` com:
 
-## Learn More
+```env
+DATABASE_URL=postgresql://chave_saber:chave_saber@localhost:5432/chave_saber
+STORAGE_DIR=./storage
+```
 
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+Depois:
+
+```bash
+npm install
+npm run db:push
+docker compose up --build
+```
+
+## Mudanças técnicas realizadas
+
+- `npm run dev`: agora usa `next dev`.
+- `npm run build`: agora usa `next build`, sem Bash/WSL.
+- `npm start`: agora usa `next start`.
+- D1 foi substituído por PostgreSQL.
+- Foi criada uma camada de compatibilidade para preservar as chamadas existentes `prepare().bind().all()/first()/run()/batch()` e, assim, reduzir mudanças nas regras de negócio.
+- R2 foi substituído por armazenamento local persistente, mantendo `put/get/delete` usados pelas rotas.
+- O schema Drizzle foi convertido de SQLite para PostgreSQL.
+- Consultas específicas do SQLite (`INSERT OR IGNORE`/`INSERT OR REPLACE`) foram convertidas para `ON CONFLICT`.
+
+## Atenção antes de produção
+
+O código original entregue contém credenciais de login substituídas por `__REDACTED__` no frontend. Portanto, o mecanismo de autenticação original não está funcionalmente completo. Para produção, mova autenticação e autorização para o servidor, use hash de senha e sessão segura. Isso é separado das regras de negócio do programa e não foi reescrito nesta conversão inicial.
+
+As migrations antigas em `drizzle/` são do D1/SQLite e foram mantidas apenas como histórico. As novas migrations PostgreSQL devem ser geradas em `drizzle-postgres/`.
